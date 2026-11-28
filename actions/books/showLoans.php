@@ -23,16 +23,16 @@
 
     if($id == $_SESSION['id'] OR $_SESSION['grade'] !== 0){
 
-      $selectLoans1 = $db->prepare('SELECT * FROM loans WHERE borrower_id = ? AND status = 1 AND due_date < ? ORDER BY due_date');
+      $selectLoans1 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE borrower_id = ? AND status = 1 AND due_date < ? ORDER BY due_date');
       $selectLoans1->execute(array($id, $Now));
 
-      $selectLoans2 = $db->prepare('SELECT * FROM loans WHERE borrower_id = ? AND status = 1 AND due_date = ? ORDER BY due_date');
+      $selectLoans2 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE borrower_id = ? AND status = 1 AND due_date = ? ORDER BY due_date');
       $selectLoans2->execute(array($id, $Now));
 
-      $selectLoans3 = $db->prepare('SELECT * FROM loans WHERE borrower_id = ? AND status = 1 AND due_date > ? ORDER BY due_date');
+      $selectLoans3 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE borrower_id = ? AND status = 1 AND due_date > ? ORDER BY due_date');
       $selectLoans3->execute(array($id, $Now));
 
-      $selectLoans4 = $db->prepare('SELECT * FROM loans WHERE borrower_id = ? AND status = 2 ORDER BY return_date DESC');
+      $selectLoans4 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE borrower_id = ? AND status = 2 ORDER BY return_date DESC');
       $selectLoans4->execute(array($id));
 
       if($id != $_SESSION['id']){

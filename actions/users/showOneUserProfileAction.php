@@ -22,7 +22,7 @@
 
       if($id == $_SESSION['id'] OR $_SESSION['grade'] !== 0){       
 
-            $selectInfosFromUsers = $db->prepare('SELECT * FROM users WHERE id = ?');
+            $selectInfosFromUsers = $db->prepare('SELECT *, UNIX_TIMESTAMP(datetime) AS datetime_timestamp FROM users WHERE id = ?');
             $selectInfosFromUsers->execute(array($id));
 
             $usersInfos = $selectInfosFromUsers->fetch();

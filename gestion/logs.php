@@ -152,7 +152,9 @@ require ROOT_PATH . '/gestion/actions/others/exportLogs.php'; ?>
             return;
           }
           const html = await res.text();
-          document.getElementById('log').innerHTML = html;
+          const logContainer = document.getElementById('log');
+          logContainer.innerHTML = html;
+          window.bookfindFormatLocalDates(logContainer);
         } catch (e) {
           console.error('AJAX network error', e);
         }
