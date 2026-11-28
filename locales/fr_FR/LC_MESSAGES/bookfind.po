@@ -2090,3 +2090,93 @@ msgstr "Ce compte utilisateur n’existe plus."
 
 msgid "This loan is no longer active."
 msgstr "Cet emprunt n’est plus en cours."
+
+msgid "Line %d: Duplicate username in CSV."
+msgstr "Ligne %d : le nom d’utilisateur apparaît plusieurs fois dans le CSV."
+
+msgid "The CSV file contains no user rows."
+msgstr "Le fichier CSV ne contient aucune ligne utilisateur."
+
+msgid "Line %d: This CSV row matches a user already matched by another row."
+msgstr "Ligne %d : cet enregistrement correspond à un utilisateur déjà associé à une autre ligne."
+
+msgid "Line %d: More than one existing user matches this name; no match was selected."
+msgstr "Ligne %d : plusieurs utilisateurs existants correspondent à ce nom ; aucune correspondance n’a été sélectionnée."
+
+msgid "Unable to prepare the CSV import. Please check the server logs."
+msgstr "Impossible de préparer l’import CSV. Veuillez consulter les journaux du serveur."
+
+msgid "The import review expired. Please map the CSV columns again."
+msgstr "L’aperçu de l’import a expiré. Veuillez associer à nouveau les colonnes du CSV."
+
+msgid "Select at least one proposed change to apply."
+msgstr "Sélectionnez au moins une modification à appliquer."
+
+msgid "Import completed: %1$d added, %2$d updated, %3$d deleted."
+msgstr "Import terminé : %1$d ajout(s), %2$d mise(s) à jour, %3$d suppression(s)."
+
+msgid "The import could not be applied because the data changed or a database error occurred. Please review the CSV again."
+msgstr "L’import n’a pas pu être appliqué, car les données ont changé ou une erreur de base de données est survenue. Veuillez vérifier à nouveau le CSV."
+
+msgid "Review proposed changes"
+msgstr "Vérifier les modifications proposées"
+
+msgid "%1$d additions, %2$d modifications, %3$d deletions, %4$d unchanged."
+msgstr "%1$d ajout(s), %2$d modification(s), %3$d suppression(s), %4$d inchangé(s)."
+
+msgid "Passwords and user IDs are never changed for existing users."
+msgstr "Les mots de passe et les identifiants internes des utilisateurs existants ne sont jamais modifiés."
+
+msgid "Deletion proposals include every existing user absent from this CSV, across all classes. Each deletion is unchecked by default."
+msgstr "Les suppressions proposées concernent tous les utilisateurs absents de ce CSV, toutes classes confondues. Elles ne sont pas cochées par défaut."
+
+msgid "Loan history is kept and borrowers are anonymized when an account is deleted."
+msgstr "L’historique des emprunts est conservé et les emprunteurs sont anonymisés lors de la suppression d’un compte."
+
+msgid "Some CSV rows are invalid. Deletions are not proposed until every row is valid."
+msgstr "Certaines lignes du CSV sont invalides. Aucune suppression ne sera proposée tant que toutes les lignes ne seront pas valides."
+
+msgid "CSV row errors"
+msgstr "Erreurs dans le CSV"
+
+msgid "Show changes"
+msgstr "Afficher les modifications"
+
+msgid "All types"
+msgstr "Tous les types"
+
+msgid "Additions"
+msgstr "Ajouts"
+
+msgid "Modifications"
+msgstr "Modifications"
+
+msgid "Deletions"
+msgstr "Suppressions"
+
+msgid "There are no changes to apply."
+msgstr "Aucune modification à appliquer."
+
+msgid "Apply"
+msgstr "Appliquer"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "Changes"
+msgstr "Modifications"
+
+msgid "Addition"
+msgstr "Ajout"
+
+msgid "Modification"
+msgstr "Modification"
+
+msgid "Deletion"
+msgstr "Suppression"
+
+msgid "Approve"
+msgstr "Approuver"
+
+msgid "Apply selected changes"
+msgstr "Appliquer les modifications sélectionnées"
