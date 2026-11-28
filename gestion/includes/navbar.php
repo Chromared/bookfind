@@ -36,6 +36,9 @@ $titles = [
   'config-ht.php' => '.htaccess tools',
 ];
 $topbarTitle = $titles[$currentPage] ?? 'Management';
+if ($currentPage === 'bookfind.php' && $tab === 'backups') {
+  $topbarTitle = 'Backups';
+}
 ?>
 
 <aside class="sidebar" id="sidebar">
@@ -123,6 +126,13 @@ $topbarTitle = $titles[$currentPage] ?? 'Management';
         <svg class="icon">
           <use href="#i-key" />
         </svg><?= bookfind_translate('.htaccess'); ?>
+      </a>
+      <a class="sidebar__link <?php if ($currentPage == 'bookfind.php' && $tab == 'backups') {
+                                echo 'is-active';
+                              } ?>" href="<?= url('gestion/bookfind.php?tab=backups'); ?>">
+        <svg class="icon">
+          <use href="#i-db" />
+        </svg><?= bookfind_translate('Backups'); ?>
       </a>
     <?php } ?>
   </nav>

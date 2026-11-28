@@ -24,3 +24,8 @@ if (!isset($_SESSION['auth'])) {
     header('Location: ' . url('login.php?redirect=' . urlencode($_SERVER['REQUEST_URI'])));
     exit();
 }
+
+if (isset($db) && $db instanceof PDO && in_array((string) ($_SESSION['grade'] ?? ''), ['1', '2'], true)) {
+    require_once ROOT_PATH . '/actions/functions/backupFunction.php';
+    bookfind_check_automatic_backup($db);
+}

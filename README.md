@@ -84,6 +84,12 @@ This application offers an efficient solution for the CDI staff and their users.
 6. **Management**:
     - For graded users, a "Management" link appears in the navigation bar. Depending on your permissions, this link gives you access to certain site or CDI configuration options.
 
+### Database backups
+
+Administrators (grade 1) can create and download a compressed SQL backup, download older backups, and delete backups from **Management → Backups**. Each backup contains the database schema and data. The server keeps the 10 most recent files in `var/backups`; direct HTTP access to that directory is denied by its `.htaccess`.
+
+When an administrator (grade 1) or manager (grade 2) logs in, or remains active, the application checks for backups at most once an hour and creates one if the latest is more than 24 hours old. Backups contain personal data, so restrict server and off-site copies to trusted administrators.
+
 ## Environment
 
 - **Web server**: Apache.
