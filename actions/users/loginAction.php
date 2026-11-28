@@ -36,6 +36,8 @@ function loginRedirectTarget($url)
     return url((!empty($_SESSION['grade']) && $_SESSION['grade'] != '0') ? 'gestion/index.php' : 'index.php');
 }
 
+require_once ROOT_PATH . '/actions/functions/backupFunction.php';
+
 if (isset($_COOKIE['auth_token']) and !empty($_COOKIE['auth_token'])) {
     $token = $_COOKIE['auth_token'];
     $ip = $_SERVER['REMOTE_ADDR'];
@@ -65,6 +67,7 @@ if (isset($_COOKIE['auth_token']) and !empty($_COOKIE['auth_token'])) {
         $_SESSION['theme'] = $usersInfos['theme'];
 
         SaveLog($db, $_SERVER['REQUEST_URI'], 'Login', 'Automatic login via cookie.');
+        bookfind_check_automatic_backup($db);
 
         header('Location: ' . loginRedirectTarget($_GET['redirect'] ?? ''));
         exit;
@@ -164,6 +167,7 @@ if (isset($_POST['validate'])) {
                         SaveLog($db, $_SERVER['REQUEST_URI'], 'Login', 'Manual login.');
                     }
 
+                    bookfind_check_automatic_backup($db);
 
                     header('Location: ' . loginRedirectTarget($_POST['redirect'] ?? ''));
                     exit;

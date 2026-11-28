@@ -2,3 +2,6 @@
 .idea/
 .last_log_cleanup
 .freebuff
+/var/backups/*.sql.gz
+/var/backups/*.partial
+/var/backups/.auto-backup.lock

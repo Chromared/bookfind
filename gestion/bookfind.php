@@ -1,5 +1,26 @@
-<?php require_once dirname(__DIR__) . '/includes/paths.php';
-require_once ROOT_PATH . '/actions/functions/sessionInit.php'; ?>
+<?php
+require_once dirname(__DIR__) . '/includes/paths.php';
+require_once ROOT_PATH . '/actions/functions/backupFunction.php';
+
+if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
+    require ROOT_PATH . '/actions/database.php';
+    if (!$db instanceof PDO) {
+        fwrite(STDERR, "BookFind database connection is unavailable.\n");
+        exit(1);
+    }
+
+    try {
+        $filename = bookfind_create_backup($db);
+        fwrite(STDOUT, "Backup created: " . $filename . PHP_EOL);
+    } catch (Throwable $exception) {
+        fwrite(STDERR, "BookFind backup failed: " . $exception->getMessage() . PHP_EOL);
+        exit(1);
+    }
+    exit;
+}
+
+require_once ROOT_PATH . '/actions/functions/sessionInit.php';
+?>
 <?php
 //This file belongs to the BookFind project.
 //Copyright (C) 2026 Chromared
@@ -34,6 +55,83 @@ require ROOT_PATH . '/gestion/actions/users/securityAdminAction.php';
 require ROOT_PATH . '/actions/functions/logFunction.php';
 require ROOT_PATH . '/actions/functions/generateUsernameFunction.php';
 require ROOT_PATH . '/actions/functions/csrfFunction.php';
+
+$backupFeedback = null;
+$backupFeedbackType = 'success';
+if (($_GET['tab'] ?? '') === 'backups' && isset($_GET['download'])) {
+    try {
+        $filename = is_string($_GET['download']) ? $_GET['download'] : '';
+        $path = bookfind_backup_file_path($filename);
+        $stream = fopen($path, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Unable to open the backup file.');
+        }
+
+        $size = filesize($path);
+        if ($size === false) {
+            fclose($stream);
+            throw new RuntimeException('Unable to read backup file metadata.');
+        }
+
+        session_write_close();
+        header('Content-Type: application/gzip');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . $size);
+        header('Cache-Control: private, no-store, max-age=0');
+        fpassthru($stream);
+        fclose($stream);
+        exit;
+    } catch (Throwable $exception) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo bookfind_translate('Backup file not found.');
+        exit;
+    }
+}
+
+if (($_GET['tab'] ?? '') === 'backups' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (isset($_POST['createBackup'])) {
+            if (!$db instanceof PDO) {
+                throw new RuntimeException('Database connection is unavailable.');
+            }
+            $filename = bookfind_create_backup($db);
+            header('Location: ' . url('gestion/bookfind.php?tab=backups&download=' . rawurlencode($filename)));
+            exit;
+        }
+
+        if (isset($_POST['deleteBackup'])) {
+            $filename = is_string($_POST['backup'] ?? null) ? $_POST['backup'] : '';
+            $path = bookfind_backup_file_path($filename);
+            if (!unlink($path)) {
+                throw new RuntimeException('Unable to remove the backup file.');
+            }
+            header('Location: ' . url('gestion/bookfind.php?tab=backups&deleted=1'));
+            exit;
+        }
+
+        http_response_code(400);
+        throw new RuntimeException('Unknown backup operation.');
+    } catch (Throwable $exception) {
+        error_log('BookFind backup operation failed: ' . $exception->getMessage());
+        $backupFeedback = isset($_POST['deleteBackup'])
+            ? bookfind_translate('Unable to delete the backup. Check the server logs and folder permissions.')
+            : bookfind_translate('Unable to create the backup. Check the server logs and folder permissions.');
+        $backupFeedbackType = 'danger';
+    }
+}
+
+if (($_GET['tab'] ?? '') === 'backups') {
+    try {
+        $backups = bookfind_backup_list();
+    } catch (Throwable $exception) {
+        error_log('BookFind could not list backups: ' . $exception->getMessage());
+        $backups = [];
+        $backupFeedback = bookfind_translate('Unable to list backups. Check the server logs and folder permissions.');
+        $backupFeedbackType = 'danger';
+    }
+}
+
 if (isset($_GET['tab']) && $_GET['tab'] == 'database') {
     require ROOT_PATH . '/gestion/actions/others/updateDatabase.php';
 } elseif (isset($_GET['tab']) && $_GET['tab'] == 'classes') {
@@ -51,7 +149,7 @@ if ($_SESSION['grade'] != '1') {
     require ROOT_PATH . '/errors/403.php';
     exit;
 }
-if (!isset($_GET['tab']) or !in_array($_GET['tab'], ['database', 'classes', 'users'])) {
+if (!isset($_GET['tab']) or !in_array($_GET['tab'], ['database', 'classes', 'users', 'backups'], true)) {
     http_response_code(404);
     require ROOT_PATH . '/errors/404.php';
     exit;
@@ -64,7 +162,7 @@ if (!isset($_GET['tab']) or !in_array($_GET['tab'], ['database', 'classes', 'use
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= bookfind_translate('BookFind — Administration'); ?></title>
+    <title><?= bookfind_translate(($_GET['tab'] ?? '') === 'backups' ? 'BookFind — Backups' : 'BookFind — Administration'); ?></title>
     <?php include ROOT_PATH . '/includes/header.php'; ?>
 </head>
 
@@ -301,6 +399,73 @@ if (!isset($_GET['tab']) or !in_array($_GET['tab'], ['database', 'classes', 'use
                             </div>
                         </div>
                     </form>
+                <?php } elseif (isset($_GET['tab']) and $_GET['tab'] == 'backups') { ?>
+                    <div class="card">
+                        <div class="card__body">
+                            <h1 class="card__title"><?= bookfind_translate('Database backups'); ?></h1>
+                            <p class="text-subtle"><?= bookfind_translate('Backups contain the complete database structure and its data. They are stored on this server and can only be downloaded or deleted by an administrator.'); ?></p>
+                            <p><?= sprintf(bookfind_translate('Maximum backups kept: %d.'), BOOKFIND_BACKUP_RETENTION); ?></p>
+                            <?php if ($backupFeedback !== null) { ?>
+                                <div class="alert alert--<?= htmlspecialchars($backupFeedbackType, ENT_QUOTES, 'UTF-8'); ?>" role="alert">
+                                    <svg class="icon"><use href="<?= $backupFeedbackType === 'success' ? '#i-check' : '#i-alert'; ?>" /></svg>
+                                    <div><?= htmlspecialchars($backupFeedback, ENT_QUOTES, 'UTF-8'); ?></div>
+                                </div>
+                            <?php } elseif (isset($_GET['deleted'])) { ?>
+                                <div class="alert alert--success" role="status">
+                                    <svg class="icon"><use href="#i-check" /></svg>
+                                    <div><?= bookfind_translate('Backup deleted successfully.'); ?></div>
+                                </div>
+                            <?php } ?>
+                            <form method="post" action="<?= url('gestion/bookfind.php?tab=backups'); ?>">
+                                <?= csrf_field(); ?>
+                                <button type="submit" name="createBackup" class="btn btn--primary">
+                                    <?= bookfind_translate('Create and download a backup'); ?>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card__body">
+                            <h2 class="card__title"><?= bookfind_translate('Available backups'); ?></h2>
+                            <?php if ($backups === []) { ?>
+                                <p class="text-subtle"><?= bookfind_translate('No backup files found.'); ?></p>
+                            <?php } else { ?>
+                                <div class="table-wrap">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col"><?= bookfind_translate('File'); ?></th>
+                                                <th scope="col"><?= bookfind_translate('Date'); ?></th>
+                                                <th scope="col"><?= bookfind_translate('Size'); ?></th>
+                                                <th scope="col"><?= bookfind_translate('Actions'); ?></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($backups as $backup) { ?>
+                                                <tr>
+                                                    <td><?= htmlspecialchars($backup['name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                                    <td><?= date('Y-m-d H:i:s', $backup['modified']); ?></td>
+                                                    <td><?= number_format($backup['size'] / 1024, 1); ?> KB</td>
+                                                    <td>
+                                                        <div class="btn-group">
+                                                            <a class="btn btn--secondary" href="<?= url('gestion/bookfind.php?tab=backups&download=' . rawurlencode($backup['name'])); ?>"><?= bookfind_translate('Download'); ?></a>
+                                                            <form method="post" action="<?= url('gestion/bookfind.php?tab=backups'); ?>">
+                                                                <?= csrf_field(); ?>
+                                                                <input type="hidden" name="backup" value="<?= htmlspecialchars($backup['name'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                                <button type="submit" name="deleteBackup" class="btn btn--danger"><?= bookfind_translate('Delete'); ?></button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <?php } ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php } ?>
+                        </div>
+                    </div>
+
                 <?php } elseif (isset($_GET['tab']) and $_GET['tab'] == 'users') { ?>
                     <!-- Import users via CSV -->
                     <form method="POST" enctype="multipart/form-data" autocomplete="off" action="<?= url('gestion/bookfind.php?tab=users'); ?>">
@@ -756,3 +921,4 @@ if (!isset($_GET['tab']) or !in_array($_GET['tab'], ['database', 'classes', 'use
 </body>
 
 </html>
+<?php
