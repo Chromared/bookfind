@@ -59,6 +59,7 @@ require ROOT_PATH . '/actions/functions/csrfFunction.php';
 $backupFeedback = null;
 $backupFeedbackType = 'success';
 if (($_GET['tab'] ?? '') === 'backups' && isset($_GET['download'])) {
+    $stream = false;
     try {
         $filename = is_string($_GET['download']) ? $_GET['download'] : '';
         $path = bookfind_backup_file_path($filename);
@@ -72,21 +73,36 @@ if (($_GET['tab'] ?? '') === 'backups' && isset($_GET['download'])) {
             fclose($stream);
             throw new RuntimeException('Unable to read backup file metadata.');
         }
-
-        session_write_close();
-        header('Content-Type: application/gzip');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Content-Length: ' . $size);
-        header('Cache-Control: private, no-store, max-age=0');
-        fpassthru($stream);
-        fclose($stream);
-        exit;
     } catch (Throwable $exception) {
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
         http_response_code(404);
         header('Content-Type: text/plain; charset=UTF-8');
         echo bookfind_translate('Backup file not found.');
         exit;
     }
+
+    $output = fopen('php://output', 'wb');
+    if ($output === false) {
+        fclose($stream);
+        error_log('BookFind could not open the backup download response stream.');
+        http_response_code(500);
+        exit;
+    }
+
+    session_write_close();
+    header('Content-Type: application/gzip');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Content-Length: ' . $size);
+    header('Cache-Control: private, no-store, max-age=0');
+    $bytesSent = stream_copy_to_stream($stream, $output);
+    fclose($stream);
+    fclose($output);
+    if ($bytesSent === false || $bytesSent !== $size) {
+        error_log('BookFind could not stream the complete backup download.');
+    }
+    exit;
 }
 
 if (($_GET['tab'] ?? '') === 'backups' && $_SERVER['REQUEST_METHOD'] === 'POST') {
