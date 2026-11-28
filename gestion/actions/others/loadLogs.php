@@ -67,7 +67,7 @@ if ($showAll) {
 $offset = ($page - 1) * $perPage;
 
 // Retrieve only necessary fields
-$sql = 'SELECT type, user_name, comment, datetime, user_ip, page, user_id FROM logs ' . $where . ' ORDER BY datetime DESC';
+$sql = 'SELECT type, user_name, comment, datetime, UNIX_TIMESTAMP(datetime) AS datetime_timestamp, user_ip, page, user_id FROM logs ' . $where . ' ORDER BY datetime DESC';
 if (!$showAll) {
     // MySQL does not always support placeholders for LIMIT/OFFSET depending on configuration.
     // Values are cast to int below to prevent injection.
@@ -83,7 +83,12 @@ $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 // Build output in memory to reduce echo calls
 $out = '<div class="stack">';
 foreach ($rows as $log) {
-    $dateFormattee = date('d/m/Y', strtotime($log['datetime'] ?? '')) . ' ' . bookfind_translate('at') . ' ' . date('H:i:s', strtotime($log['datetime'] ?? ''));
+    $timestamp = $log['datetime_timestamp'] ?? null;
+    $dateFormattee = !is_numeric($timestamp)
+        ? bookfind_translate('Invalid date format')
+        : '<time data-local-datetime data-local-datetime-seconds datetime="' . gmdate('Y-m-d\TH:i:s\Z', (int) $timestamp) . '">'
+            . htmlspecialchars(gmdate('d/m/Y', (int) $timestamp) . ' ' . bookfind_translate('at') . ' ' . gmdate('H:i:s', (int) $timestamp), ENT_QUOTES, 'UTF-8')
+            . '</time>';
     $type = htmlspecialchars($log['type'] ?? '', ENT_QUOTES);
     $user_name = htmlspecialchars($log['user_name'] ?? '', ENT_QUOTES);
     // The comment field was sanitized on insertion via SaveLog(); it contains only safe fragments (text + <a>).

@@ -104,7 +104,7 @@ require ROOT_PATH . '/actions/functions/conversionDateHour.php'; ?>
               </div>
               <div class="kv">
                 <span class="kv__k"><?= bookfind_translate('Registered on'); ?></span>
-                <span class="kv__v"><?php ConversionDateHour($usersInfos['datetime']); ?></span>
+                <span class="kv__v"><?php ConversionDateHour($usersInfos['datetime_timestamp']); ?></span>
               </div>
               <div class="kv">
                 <span class="kv__k"><?= bookfind_translate('Grade'); ?></span>

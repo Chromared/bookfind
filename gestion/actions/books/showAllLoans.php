@@ -20,13 +20,13 @@ require_once ROOT_PATH . '/actions/users/securityAction.php';
 
 <?php $Now = date("Y-m-d");
 
-    $selectLoans1 = $db->prepare('SELECT * FROM loans WHERE status = 1 AND due_date < ? ORDER BY due_date');
+    $selectLoans1 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE status = 1 AND due_date < ? ORDER BY due_date');
     $selectLoans1->execute(array($Now));
 
-    $selectLoans2 = $db->prepare('SELECT * FROM loans WHERE status = 1 AND due_date = ? ORDER BY due_date');
+    $selectLoans2 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE status = 1 AND due_date = ? ORDER BY due_date');
     $selectLoans2->execute(array($Now));
 
-    $selectLoans3 = $db->prepare('SELECT * FROM loans WHERE status = 1 AND due_date > ? ORDER BY due_date');
+    $selectLoans3 = $db->prepare('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE status = 1 AND due_date > ? ORDER BY due_date');
     $selectLoans3->execute(array($Now));
 
-    $selectLoans4 = $db->query('SELECT * FROM loans WHERE status = 2 ORDER BY return_date DESC');
+    $selectLoans4 = $db->query('SELECT *, UNIX_TIMESTAMP(loan_date) AS loan_date_timestamp, UNIX_TIMESTAMP(return_date) AS return_date_timestamp FROM loans WHERE status = 2 ORDER BY return_date DESC');

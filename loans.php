@@ -75,7 +75,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                         <div class="mt-3">
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Borrowed on'); ?></span>
-                            <span class="kv__v"><?php ConversionDateHour($loanInfos1['loan_date']); ?></span>
+                            <span class="kv__v"><?php ConversionDateHour($loanInfos1['loan_date_timestamp']); ?></span>
                           </div>
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Due on'); ?></span>
@@ -107,7 +107,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                         <div class="mt-3">
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Borrowed on'); ?></span>
-                            <span class="kv__v"><?php ConversionDateHour($loanInfos2['loan_date']); ?></span>
+                            <span class="kv__v"><?php ConversionDateHour($loanInfos2['loan_date_timestamp']); ?></span>
                           </div>
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Due on'); ?></span>
@@ -139,7 +139,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                         <div class="mt-3">
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Borrowed on'); ?></span>
-                            <span class="kv__v"><?php ConversionDateHour($loanInfos3['loan_date']); ?></span>
+                            <span class="kv__v"><?php ConversionDateHour($loanInfos3['loan_date_timestamp']); ?></span>
                           </div>
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Due on'); ?></span>
@@ -171,11 +171,11 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                         <div class="mt-3">
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Borrowed on'); ?></span>
-                            <span class="kv__v"><?php ConversionDateHour($loanInfos4['loan_date']); ?></span>
+                            <span class="kv__v"><?php ConversionDateHour($loanInfos4['loan_date_timestamp']); ?></span>
                           </div>
                           <div class="kv">
                             <span class="kv__k"><?= bookfind_translate('Returned on'); ?></span>
-                            <span class="kv__v"><?php ConversionDateHour($loanInfos4['return_date']); ?></span>
+                            <span class="kv__v"><?php ConversionDateHour($loanInfos4['return_date_timestamp']); ?></span>
                           </div>
                         </div>
                         <div class="btn-group mt-4">

@@ -18,14 +18,14 @@
 
 
 
-<?php function ConversionDateHour($datehour) {
-    // Attempt to convert the date/time
-    $timestamp = strtotime($datehour);
-    // If strtotime fails, the format is invalid
-    if (!$timestamp) {
+<?php function ConversionDateHour($timestamp) {
+    if (!is_numeric($timestamp)) {
         echo bookfind_translate("Invalid date format");
     } else {
-        // Display in d/m/Y format with time
-        echo date("d/m/Y at H\hi", $timestamp);
+        $timestamp = (int) $timestamp;
+        $formattedDate = gmdate("d/m/Y", $timestamp) . ' ' . bookfind_translate('at') . ' ' . gmdate("H\hi", $timestamp);
+        echo '<time data-local-datetime datetime="' . gmdate('Y-m-d\TH:i:s\Z', $timestamp) . '">'
+            . htmlspecialchars($formattedDate, ENT_QUOTES, 'UTF-8')
+            . '</time>';
     }
 }

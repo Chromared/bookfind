@@ -3,6 +3,23 @@
 (function () {
   "use strict";
 
+  window.bookfindFormatLocalDates = function (root) {
+    var locale = document.documentElement.lang === "fr" ? "fr-FR" : "en-GB";
+    (root || document).querySelectorAll("time[data-local-datetime]").forEach(function (element) {
+      var date = new Date(element.getAttribute("datetime"));
+      if (Number.isNaN(date.getTime())) return;
+
+      element.textContent = new Intl.DateTimeFormat(locale, {
+        dateStyle: "short",
+        timeStyle: element.hasAttribute("data-local-datetime-seconds") ? "medium" : "short"
+      }).format(date);
+    });
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    window.bookfindFormatLocalDates(document);
+  });
+
   function closeOtherDropdowns(current) {
     document.querySelectorAll(".dropdown.is-open").forEach(function (dd) {
       if (dd !== current) dd.classList.remove("is-open");
