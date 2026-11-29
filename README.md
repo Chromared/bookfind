@@ -106,7 +106,8 @@ When an administrator (grade 1) or manager (grade 2) logs in, or remains active,
 ### Active contributors
 
 - [Alban Muller / @MythUp_](https://github.com/MythUp)  -->  Full Stack
-- [@Jià N0w](https://github.com/JiaN0w)  -->  GitHub repository management
+- [Joachim Laucoin / @Jià N0w](https://github.com/JiaN0w)  -->  GitHub repository management, backend
+- [@TagSteel](https://github.com/TagSteel)  -->  GitHub repository management
 - [@DawnFolk](https://github.com/DawnFolk)  -->  Pentest
 
 ### Passive contributors
