@@ -95,6 +95,10 @@ msgstr "Voir"
 msgid "Loan"
 msgstr "Emprunter"
 
+#: gestion/loans.php
+msgid "Modify loan"
+msgstr "Modifier l’emprunt"
+
 #: actions/functions/csrfFunction.php:27
 msgid "Invalid CSRF token."
 msgstr "Jeton CSRF invalide."
@@ -304,6 +308,14 @@ msgstr "BookFind — La bibliothèque du C.D.I."
 #: index.php:53
 msgid "All the C.D.I. books"
 msgstr "Tous les livres du C.D.I."
+
+#: index.php:65
+msgid "just"
+msgstr "à portée de"
+
+#: index.php:65
+msgid "a click away"
+msgstr "clic"
 
 #: index.php:53
 msgid "within reach"
@@ -2086,6 +2098,10 @@ msgstr ""
 "d’administration de BookFind par les moyens mis à disposition par votre "
 "établissement."
 
+#: gestion/includes/navbar.php
+msgid "Manage a loan"
+msgstr "Gérer un emprunt"
+
 #~ msgid "Class is required."
 #~ msgstr "La classe est obligatoire."
 
@@ -2094,9 +2110,6 @@ msgstr ""
 
 #~ msgid "A user's loans"
 #~ msgstr "Emprunts d’un utilisateur"
-
-#~ msgid "Manage a loan"
-#~ msgstr "Gérer un emprunt"
 
 #~ msgid "Book details"
 #~ msgstr "Détails du livre"
