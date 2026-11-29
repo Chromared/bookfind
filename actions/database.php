@@ -23,6 +23,7 @@
     $dbname = '';
     $username = '';
     $password = '';
+    $googleBooksApiKey = '';
 
     $db_error_message = null;
 

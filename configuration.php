@@ -22,6 +22,43 @@ require_once ROOT_PATH . '/actions/functions/sessionInit.php'; ?>
 require_once ROOT_PATH . '/actions/functions/sessionInit.php';
 require_once ROOT_PATH . '/actions/database.php';
 ?>
+<?php
+if (isset($_POST['googleBooksApiKeyValidate'])) {
+    $newGoogleBooksApiKey = trim($_POST['googleBooksApiKey'] ?? '');
+    $filePath = ROOT_PATH . '/actions/database.php';
+
+    if ($newGoogleBooksApiKey === '') {
+        $google_books_key_msg = bookfind_translate('Enter a Google Books API key.');
+        $google_books_key_type = 'danger';
+    } else {
+        $fileContent = file_get_contents($filePath);
+        if ($fileContent === false) {
+            $google_books_key_msg = bookfind_translate('Unable to read actions/database.php.');
+            $google_books_key_type = 'danger';
+        } else {
+            $matchCount = 0;
+            $updatedContent = preg_replace_callback('/^[ \t]*\$googleBooksApiKey[ \t]*=[^\r\n]*;[ \t]*$/m', function () use ($newGoogleBooksApiKey) {
+                return '    $googleBooksApiKey = ' . var_export($newGoogleBooksApiKey, true) . ';';
+            }, $fileContent, 1, $matchCount);
+
+            if ($updatedContent === null || $matchCount !== 1) {
+                $google_books_key_msg = bookfind_translate('Unable to update the Google Books API key in actions/database.php.');
+                $google_books_key_type = 'danger';
+            } elseif (file_put_contents($filePath, $updatedContent, LOCK_EX) === false) {
+                $google_books_key_msg = bookfind_translate('Unable to save actions/database.php.');
+                $google_books_key_type = 'danger';
+            } else {
+                $googleBooksApiKey = $newGoogleBooksApiKey;
+                if (function_exists('opcache_invalidate')) {
+                    opcache_invalidate($filePath, true);
+                }
+                $google_books_key_msg = bookfind_translate('Google Books API key saved successfully.');
+                $google_books_key_type = 'success';
+            }
+        }
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="<?= $GLOBALS['bookfindLocale'] === 'fr_FR' ? 'fr' : 'en'; ?>" data-theme="<?php include ROOT_PATH . '/actions/users/decodeThemeAction.php'; ?>">
 
@@ -347,8 +384,33 @@ require_once ROOT_PATH . '/actions/database.php';
                     $step4 = true;
                 } ?>
 
+                <!-- Step 5: Google Books API key -->
+                <?php if (empty($googleBooksApiKey)) { ?>
+                    <div class="card">
+                        <div class="card__header">5. <?= bookfind_translate('Configure the Google Books API key'); ?></div>
+                        <div class="card__body">
+                            <form action="<?= url(ltrim(str_replace(BASE_URL, '', $_SERVER['SCRIPT_NAME']), '/')) . (!empty($_SERVER['QUERY_STRING']) ? '?' . htmlspecialchars($_SERVER['QUERY_STRING'], ENT_QUOTES, 'UTF-8') : ''); ?>" method="post">
+                                <?= csrf_field(); ?>
+                                <div class="field">
+                                    <label for="googleBooksApiKey" class="label"><?= bookfind_translate('Google Books API key'); ?></label>
+                                    <input type="password" class="input" id="googleBooksApiKey" name="googleBooksApiKey" autocomplete="off" required>
+                                </div>
+                                <button type="submit" name="googleBooksApiKeyValidate" class="btn btn--primary btn--block">
+                                    <svg class="icon"><use href="#i-save" /></svg><?= bookfind_translate('Save'); ?>
+                                </button>
+                            </form>
+                            <?php if (isset($google_books_key_msg)) { ?>
+                                <div class="alert alert--<?= htmlspecialchars($google_books_key_type, ENT_QUOTES, 'UTF-8'); ?> mt-3"><?= htmlspecialchars($google_books_key_msg, ENT_QUOTES, 'UTF-8'); ?></div>
+                            <?php } ?>
+                        </div>
+                    </div>
+                <?php } else {
+                    echo '<div class="alert alert--success"><svg class="icon"><use href="#i-check"/></svg><div>' . bookfind_translate('Step 5 completed.') . '</div></div>';
+                    $step5 = true;
+                } ?>
+
                 <!-- Remove configuration file -->
-                <?php if (isset($step1, $step2, $step3, $step4) && $step1 && $step2 && $step3 && $step4) { ?>
+                <?php if (isset($step1, $step2, $step3, $step4, $step5) && $step1 && $step2 && $step3 && $step4 && $step5) { ?>
                     <div class="card">
                         <div class="card__body center">
                             <h2><?= bookfind_translate('Congratulations! Configuration complete.'); ?></h2>
