@@ -62,7 +62,7 @@ function shortTitle($title, $max = 16) {
     <div class="container">
       <section class="hero">
         <div class="hero__content">
-          <h1 class="hero__title"><?= bookfind_translate('All the C.D.I. books'); ?><br><span class="hero__accent"><?= bookfind_translate('within reach'); ?></span> <?= bookfind_translate('of your search.'); ?></h1>
+          <h1 class="hero__title"><?= bookfind_translate('All the C.D.I. books'); ?><br><span class="hero__accent"><?= bookfind_translate('just'); ?></span> <?= bookfind_translate('a click away'); ?></h1>
           <?php if (!empty($landingStats['popular'])) { ?>
             <div class="hero__popular">
               <span class="hero__popular-label"><?= bookfind_translate('Popular right now'); ?></span>

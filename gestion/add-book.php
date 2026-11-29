@@ -135,7 +135,13 @@ require ROOT_PATH . '/gestion/actions/books/addBooksAction.php'; ?>
 
         // Check that the ISBN is valid
         if (isbn.length === 10 || isbn.length === 13) { // ISBN-10 or ISBN-13
-          fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)
+          const apiUrl = new URL('https://www.googleapis.com/books/v1/volumes');
+          apiUrl.searchParams.set('q', `isbn:${isbn}`);
+          const apiKey = <?= json_encode($googleBooksApiKey ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+          if (apiKey) {
+            apiUrl.searchParams.set('key', apiKey);
+          }
+          fetch(apiUrl)
             .then(response => response.json())
             .then(data => {
               if (data.items && data.items.length > 0) {

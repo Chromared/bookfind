@@ -105,7 +105,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                       </div>
                       <div class="btn-group mt-4">
                         <a href="<?= url('gestion/books-reader.php?id=' . rawurlencode((string)$fetchedBooks['id'])); ?>" class="btn btn--secondary"><?= bookfind_translate("View"); ?></a>
-                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos1['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Loan"); ?></a>
+                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos1['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Modify loan"); ?></a>
                       </div>
                     </div>
                   </div>
@@ -143,7 +143,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                       </div>
                       <div class="btn-group mt-4">
                         <a href="<?= url('gestion/books-reader.php?id=' . rawurlencode((string)$fetchedBooks['id'])); ?>" class="btn btn--secondary"><?= bookfind_translate("View"); ?></a>
-                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos2['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Loan"); ?></a>
+                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos2['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Modify loan"); ?></a>
                       </div>
                     </div>
                   </div>
@@ -181,7 +181,7 @@ require ROOT_PATH . '/actions/functions/colorLoanDateFunction.php'; ?>
                       </div>
                       <div class="btn-group mt-4">
                         <a href="<?= url('gestion/books-reader.php?id=' . rawurlencode((string)$fetchedBooks['id'])); ?>" class="btn btn--secondary"><?= bookfind_translate("View"); ?></a>
-                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos3['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Loan"); ?></a>
+                        <a href="<?= url('gestion/loan.php?id=' . rawurlencode((string)$fetchedBooks['id']) . ($fetchedBooks['status'] == 1 ? '&user_id=' . rawurlencode((string)$loanInfos3['borrower_id']) : '')); ?>" class="btn btn--success"><?= bookfind_translate("Modify loan"); ?></a>
                       </div>
                     </div>
                   </div>

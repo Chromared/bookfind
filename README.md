@@ -98,7 +98,8 @@ When an administrator (grade 1) or manager (grade 2) logs in, or remains active,
 
 ## Dependencies
 
-- **None**: BookFind currently has no dependencies required for its operation.
+- **Google Books API key**: Required for ISBN lookup when adding books. The API is free to use within Google's quota limits. See the [Google Books API documentation](https://developers.google.com/books/docs/v1/using#APIKey) to create and configure an API key.
+- **Gettext**: The application uses the `gettext` library for internationalization. Ensure that the `gettext` extension is enabled in your PHP configuration.
 
 ## List of contributors
 
