@@ -317,6 +317,22 @@ msgstr "à portée de"
 msgid "a click away"
 msgstr "clic"
 
+#: index.php:121
+msgid "Your school's digital library portal"
+msgstr "Le portail documentaire du C.D.I."
+
+#: index.php
+msgid "Enlarge image"
+msgstr "Agrandir l’image"
+
+#: index.php
+msgid "Image preview"
+msgstr "Aperçu de l’image"
+
+#: index.php
+msgid "Close"
+msgstr "Fermer"
+
 #: index.php:53
 msgid "within reach"
 msgstr "à portée"
@@ -325,13 +341,9 @@ msgstr "à portée"
 msgid "of your search."
 msgstr "de votre recherche."
 
-#: index.php:56
-msgid "Popular right now"
-msgstr "Populaires en ce moment"
-
 #: index.php:67
 msgid "Library statistics"
-msgstr "Statistiques de la bibliothèque"
+msgstr "Statistiques du CDI"
 
 #: index.php:71
 msgid "Books in the catalog"
@@ -340,10 +352,6 @@ msgstr "Livres au catalogue"
 #: index.php:76
 msgid "Available right now"
 msgstr "Disponibles actuellement"
-
-#: index.php:81
-msgid "Loans recorded"
-msgstr "Emprunts enregistrés"
 
 #: index.php:86
 msgid "Active readers"
@@ -1340,10 +1348,6 @@ msgstr "Base de données"
 msgid "Classes"
 msgstr "Classes"
 
-#: gestion/includes/navbar.php:69
-msgid "Import users and regenerate usernames"
-msgstr "Importer des utilisateurs et régénérer les noms d’utilisateur"
-
 #: gestion/includes/navbar.php:75
 msgid ".htaccess"
 msgstr ".htaccess"
@@ -2245,3 +2249,249 @@ msgstr "Approuver"
 
 msgid "Apply selected changes"
 msgstr "Appliquer les modifications sélectionnées"
+
+msgid "Homepage"
+msgstr "Page d’accueil"
+
+msgid "BookFind — Homepage"
+msgstr "BookFind — Page d’accueil"
+
+msgid "Homepage customization"
+msgstr "Personnalisation de la page d’accueil"
+
+msgid "Customization"
+msgstr "Personnalisation"
+
+msgid "Choose what visitors see on your school library homepage."
+msgstr "Choisissez ce que les visiteurs voient sur la page d’accueil du CDI."
+
+msgid "Preview homepage"
+msgstr "Prévisualiser la page d’accueil"
+
+msgid "School identity"
+msgstr "Identité de l’établissement"
+
+msgid "School name"
+msgstr "Nom de l’établissement"
+
+msgid "School logo (optional)"
+msgstr "Logo de l’établissement (facultatif)"
+
+msgid "JPEG, PNG, or WebP. The BookFind logo remains in the top navigation."
+msgstr "JPEG, PNG ou WebP. Le logo BookFind reste dans la barre de navigation supérieure."
+
+msgid "Current school logo"
+msgstr "Logo actuel de l’établissement"
+
+msgid "Remove the current school logo"
+msgstr "Supprimer le logo actuel de l’établissement"
+
+msgid "Homepage sections"
+msgstr "Sections de la page d’accueil"
+
+msgid "Enable sections and choose a position. Other elements shift automatically when positions collide."
+msgstr "Activez les sections et choisissez leur position. Les autres éléments se décalent automatiquement en cas de conflit."
+
+msgid "Most borrowed books"
+msgstr "Livres les plus empruntés"
+
+msgid "Sign-up invitation"
+msgstr "Invitation à s’inscrire"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Custom information blocks"
+msgstr "Blocs d’information personnalisés"
+
+msgid "Create announcements, event posters, or other information. Text is displayed as plain text; HTML is not accepted."
+msgstr "Créez des annonces, affichez des événements ou partagez des informations. Le texte est affiché tel quel ; le HTML n’est pas accepté."
+
+msgid "Information block"
+msgstr "Bloc d’information"
+
+msgid "Remove this block"
+msgstr "Supprimer ce bloc"
+
+msgid "Block title"
+msgstr "Titre du bloc"
+
+msgid "Image (optional)"
+msgstr "Image (facultative)"
+
+msgid "Remove this image"
+msgstr "Supprimer cette image"
+
+msgid "Link label (optional)"
+msgstr "Libellé du lien (facultatif)"
+
+msgid "Link URL (optional)"
+msgstr "Adresse du lien (facultative)"
+
+msgid "Show this block"
+msgstr "Afficher ce bloc"
+
+msgid "Add an information block"
+msgstr "Ajouter un bloc d’information"
+
+msgid "Save homepage settings"
+msgstr "Enregistrer la page d’accueil"
+
+msgid "The database connection is unavailable."
+msgstr "La connexion à la base de données est indisponible."
+
+msgid "The homepage settings are invalid."
+msgstr "Les réglages de la page d’accueil sont invalides."
+
+msgid "Homepage settings could not be loaded. Check the server logs."
+msgstr "Impossible de charger les réglages de la page d’accueil. Vérifiez les journaux du serveur."
+
+msgid "The school name must be 120 characters or fewer."
+msgstr "Le nom de l’établissement ne doit pas dépasser 120 caractères."
+
+msgid "The homepage section settings are invalid."
+msgstr "Les réglages des sections de la page d’accueil sont invalides."
+
+msgid "You can configure up to 12 custom homepage blocks."
+msgstr "Vous pouvez configurer jusqu’à 12 blocs personnalisés sur la page d’accueil."
+
+msgid "The custom homepage block settings are invalid."
+msgstr "Les réglages des blocs personnalisés sont invalides."
+
+msgid "Enter a valid homepage link."
+msgstr "Saisissez un lien valide pour la page d’accueil."
+
+msgid "Each custom block needs a title. Text is limited to 5,000 characters."
+msgstr "Chaque bloc personnalisé doit avoir un titre. Le texte est limité à 5 000 caractères."
+
+msgid "Enter both a link label and a link URL, or leave both empty."
+msgstr "Saisissez le libellé et l’adresse du lien, ou laissez les deux champs vides."
+
+msgid "Homepage settings saved."
+msgstr "Les réglages de la page d’accueil ont été enregistrés."
+
+msgid "Homepage settings could not be saved. Check the server logs."
+msgstr "Impossible d’enregistrer les réglages de la page d’accueil. Vérifiez les journaux du serveur."
+
+msgid "The image could not be uploaded."
+msgstr "Impossible de téléverser l’image."
+
+msgid "Use a JPEG, PNG, or WebP image."
+msgstr "Utilisez une image JPEG, PNG ou WebP."
+
+msgid "The image dimensions are too large."
+msgstr "Les dimensions de l’image sont trop importantes."
+
+msgid "The image upload directory could not be created."
+msgstr "Impossible de créer le dossier de téléversement des images."
+
+msgid "The uploaded image could not be saved."
+msgstr "Impossible d’enregistrer l’image téléversée."
+
+msgid "Unable to prepare the homepage settings tables. Check the database privileges."
+msgstr "Impossible de préparer les tables de la page d’accueil. Vérifiez les droits sur la base de données."
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "Homepage categories"
+msgstr "Catégories de la page d’accueil"
+
+msgid "General"
+msgstr "Général"
+
+msgid "Categories appear alongside the built-in sections and contain custom blocks or reading lists."
+msgstr "Les catégories apparaissent parmi les sections intégrées et regroupent des blocs personnalisés ou des listes de lecture."
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "Remove this category"
+msgstr "Supprimer cette catégorie"
+
+msgid "Category name"
+msgstr "Nom de la catégorie"
+
+msgid "Show this category"
+msgstr "Afficher cette catégorie"
+
+msgid "Add a category"
+msgstr "Ajouter une catégorie"
+
+msgid "New category"
+msgstr "Nouvelle catégorie"
+
+msgid "--- Select a category ---"
+msgstr "--- Choisir une catégorie ---"
+
+msgid "Position in category"
+msgstr "Position dans la catégorie"
+
+msgid "Themed reading lists"
+msgstr "Listes de lecture thématiques"
+
+msgid "Create themed lists using books already in the catalog, and assign each list to a category."
+msgstr "Créez des listes thématiques à partir des livres du catalogue et associez chaque liste à une catégorie."
+
+msgid "Reading list"
+msgstr "Liste de lecture"
+
+msgid "Remove this reading list"
+msgstr "Supprimer cette liste de lecture"
+
+msgid "List title"
+msgstr "Titre de la liste"
+
+msgid "List description (optional)"
+msgstr "Description de la liste (facultative)"
+
+msgid "Books in this list"
+msgstr "Livres de cette liste"
+
+msgid "Filter books"
+msgstr "Filtrer les livres"
+
+msgid "Use Ctrl or Command to select several books."
+msgstr "Utilisez Ctrl ou Commande pour sélectionner plusieurs livres."
+
+msgid "Show this list"
+msgstr "Afficher cette liste"
+
+msgid "Add a reading list"
+msgstr "Ajouter une liste de lecture"
+
+msgid "Enter a position from 1 to 999."
+msgstr "Saisissez une position comprise entre 1 et 999."
+
+msgid "You can create up to 50 homepage categories."
+msgstr "Vous pouvez créer jusqu’à 50 catégories sur la page d’accueil."
+
+msgid "The homepage category settings are invalid."
+msgstr "Les réglages des catégories de la page d’accueil sont invalides."
+
+msgid "Enter a category name and a position from 1 to 999."
+msgstr "Saisissez un nom de catégorie et une position comprise entre 1 et 999."
+
+msgid "The homepage content is invalid."
+msgstr "Le contenu de la page d’accueil est invalide."
+
+msgid "The homepage content settings are invalid."
+msgstr "Les réglages du contenu de la page d’accueil sont invalides."
+
+msgid "Choose up to 100 books for each reading list."
+msgstr "Choisissez jusqu’à 100 livres pour chaque liste de lecture."
+
+msgid "A selected book is not in the catalog."
+msgstr "Un livre sélectionné ne figure pas dans le catalogue."
+
+msgid "Each reading list needs a title and at least one book."
+msgstr "Chaque liste de lecture doit avoir un titre et au moins un livre."
+
+msgid "Choose a valid category for each homepage item."
+msgstr "Choisissez une catégorie valide pour chaque élément de la page d’accueil."
+
+msgid "Move or remove the items in a category before deleting it."
+msgstr "Déplacez ou supprimez les éléments d’une catégorie avant de la supprimer."
+
+msgid "You can configure up to 40 reading lists."
+msgstr "Vous pouvez configurer jusqu’à 40 listes de lecture."

@@ -83,6 +83,7 @@ This application offers an efficient solution for the CDI staff and their users.
     - Go to `loans.php` to view your borrowed books and their status.
 6. **Management**:
     - For graded users, a "Management" link appears in the navigation bar. Depending on your permissions, this link gives you access to certain site or CDI configuration options.
+    - Administrators (grade 1) and managers (grade 2) can open **Management → Homepage customization** to set the school name and optional logo, reorder built-in sections, and create homepage categories. Categories can contain up to 12 custom information blocks and 40 themed reading lists built from books in the catalog. Custom blocks support plain text, an optional JPEG/PNG/WebP image, and an optional link; HTML is not accepted. Image size is subject to the PHP server's upload configuration. Category and section positions are adjusted automatically when positions collide. The BookFind branding remains in the top navigation.
 
 ### Database backups
 

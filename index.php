@@ -19,39 +19,87 @@
 require_once ROOT_PATH . '/actions/functions/sessionInit.php'; ?>
 
 <?php require_once ROOT_PATH . '/actions/functions/sessionInit.php';
+require_once ROOT_PATH . '/actions/functions/homepageFunction.php';
 
-// Landing page statistics (live data, graceful fallback if the database is unavailable)
+// Landing page content falls back to BookFind's default when the database is unavailable.
 $landingStats = ['books' => 0, 'available' => 0, 'loans' => 0, 'readers' => 0, 'popular' => []];
+$homepage = bookfind_homepage_default();
 try {
     require ROOT_PATH . '/actions/database.php';
 
-    $landingStats['books'] = (int)$db->query('SELECT COUNT(*) FROM books')->fetchColumn();
-    $landingStats['available'] = (int)$db->query('SELECT COUNT(*) FROM books WHERE status = 0')->fetchColumn();
-    $landingStats['loans'] = (int)$db->query('SELECT COUNT(*) FROM loans')->fetchColumn();
-    $landingStats['readers'] = (int)$db->query('SELECT COUNT(DISTINCT borrower_id) FROM loans')->fetchColumn();
-    $landingStats['popular'] = $db->query(
-        'SELECT b.id, b.title, b.author, b.type, b.genre, b.series, b.volume, b.status, COUNT(l.id) AS nb_loans
-         FROM books b
-         LEFT JOIN loans l ON l.book_id = b.id
-         GROUP BY b.id, b.title, b.author, b.type, b.genre, b.series, b.volume, b.status
-         ORDER BY nb_loans DESC, b.title
-         LIMIT 4'
-    )->fetchAll(PDO::FETCH_ASSOC);
-} catch (Exception $e) {
+    if ($db instanceof PDO) {
+        $landingStats['books'] = (int)$db->query('SELECT COUNT(*) FROM books')->fetchColumn();
+        $landingStats['available'] = (int)$db->query('SELECT COUNT(*) FROM books WHERE status = 0')->fetchColumn();
+        $landingStats['loans'] = (int)$db->query('SELECT COUNT(*) FROM loans WHERE status = 1')->fetchColumn();
+        $landingStats['readers'] = (int)$db->query('SELECT COUNT(DISTINCT borrower_id) FROM loans')->fetchColumn();
+        $landingStats['popular'] = $db->query(
+            'SELECT b.id, b.title, b.author, b.type, b.genre, b.series, b.volume, b.status, COUNT(l.id) AS nb_loans
+             FROM books b
+             LEFT JOIN loans l ON l.book_id = b.id
+             GROUP BY b.id, b.title, b.author, b.type, b.genre, b.series, b.volume, b.status
+             ORDER BY nb_loans DESC, b.title
+             LIMIT 4'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $homepage = bookfind_homepage_load($db);
+    }
+} catch (PDOException $exception) {
+    error_log('BookFind could not load homepage data: ' . $exception->getMessage());
     $landingStats = ['books' => 0, 'available' => 0, 'loans' => 0, 'readers' => 0, 'popular' => []];
 }
 
-// Shorten a book title for the hero chips
-function shortTitle($title, $max = 16) {
-    return mb_strlen($title) > $max ? mb_substr($title, 0, $max - 1) . '…' : $title;
-} ?>
+function renderHomepageBookCard(array $book): void
+{
+    ?>
+    <article class="book-card">
+      <div class="book-card__cover">
+        <?php if ($book['status'] == 1) { ?>
+          <span class="book-card__status"><span class="badge badge--warning"><?= bookfind_translate('Borrowed'); ?></span></span>
+        <?php } ?>
+        <svg class="icon"><use href="#i-book"/></svg>
+      </div>
+      <div class="book-card__body">
+        <div class="book-card__title"><?= htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8'); ?></div>
+        <div class="book-card__author"><?= htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8'); ?></div>
+        <div class="book-card__meta">
+          <?php if (!empty($book['type'])) { ?><span class="chip"><?= htmlspecialchars($book['type'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+          <?php if (!empty($book['genre'])) { ?><span class="chip"><?= htmlspecialchars($book['genre'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+          <?php if (!empty($book['series'])) { ?><span class="chip"><?= bookfind_translate('Volume'); ?> <?= htmlspecialchars((string)$book['volume'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+        </div>
+        <div class="book-card__foot">
+          <a href="<?= url('books-reader.php?id=' . (int)$book['id']); ?>" class="btn btn--secondary"><?= bookfind_translate('View'); ?></a>
+        </div>
+      </div>
+    </article>
+    <?php
+}
+
+$schoolName = trim((string)($homepage['settings']['school_name'] ?? ''));
+$schoolLogoUrl = bookfind_homepage_image_url($homepage['settings']['school_logo'] ?? null);
+$homepageElements = $homepage['sections'];
+foreach ($homepage['categories'] as $category) {
+    $visibleItems = array_values(array_filter($category['items'], static function ($item) {
+        return !empty($item['enabled']);
+    }));
+    if (empty($category['enabled']) || $visibleItems === []) {
+        continue;
+    }
+
+    $category['section_type'] = 'category';
+    $category['items'] = $visibleItems;
+    $homepageElements[] = $category;
+}
+usort($homepageElements, static function ($left, $right) {
+    return [(int)$left['position'], (int)($left['id'] ?? 0)]
+        <=> [(int)$right['position'], (int)($right['id'] ?? 0)];
+});
+?>
 <!DOCTYPE html>
 <html lang="<?= $GLOBALS['bookfindLocale'] === 'fr_FR' ? 'fr' : 'en'; ?>" data-theme="<?php include ROOT_PATH . '/actions/users/decodeThemeAction.php'; ?>">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= bookfind_translate('BookFind — Library of the C.D.I.'); ?></title>
+  <title><?= htmlspecialchars($schoolName !== '' ? $schoolName . ' — BookFind' : bookfind_translate('BookFind — Library of the C.D.I.'), ENT_QUOTES, 'UTF-8'); ?></title>
   <?php include ROOT_PATH . '/includes/header.php'; ?>
 </head>
 
@@ -62,123 +110,218 @@ function shortTitle($title, $max = 16) {
     <div class="container">
       <section class="hero">
         <div class="hero__content">
-          <h1 class="hero__title"><?= bookfind_translate('All the C.D.I. books'); ?><br><span class="hero__accent"><?= bookfind_translate('just'); ?></span> <?= bookfind_translate('a click away'); ?></h1>
-          <?php if (!empty($landingStats['popular'])) { ?>
-            <div class="hero__popular">
-              <span class="hero__popular-label"><?= bookfind_translate('Popular right now'); ?></span>
-              <span class="hero__popular-list">
-                <?php foreach ($landingStats['popular'] as $i => $book) { ?>
-                  <a class="chip chip--link" href="<?= url('books.php?s=' . urlencode($book['title'])); ?>"><?= htmlspecialchars(shortTitle($book['title'], 22)); ?></a>
-                <?php } ?>
-              </span>
-            </div>
+          <?php if ($schoolLogoUrl !== null) { ?>
+            <img class="hero__school-logo" src="<?= htmlspecialchars($schoolLogoUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($schoolName !== '' ? $schoolName : bookfind_translate('School logo'), ENT_QUOTES, 'UTF-8'); ?>">
           <?php } ?>
+          <?php if ($schoolName !== '') { ?>
+            <h1 class="hero__title"><?= htmlspecialchars($schoolName, ENT_QUOTES, 'UTF-8'); ?></h1>
+          <?php } else { ?>
+            <h1 class="hero__title"><?= bookfind_translate('All the C.D.I. books'); ?><br><span class="hero__accent"><?= bookfind_translate('just'); ?></span> <?= bookfind_translate('a click away'); ?></h1>
+          <?php } ?>
+          <p class="hero__subtitle"><?= bookfind_translate("Your school's digital library portal"); ?></p>
         </div>
       </section>
 
-      <section class="landing-stats reveal" aria-label="<?= bookfind_translate('Library statistics'); ?>">
-        <div class="landing-stat reveal">
-          <span class="landing-stat__icon"><svg class="icon"><use href="#i-book"/></svg></span>
-          <span class="landing-stat__value"><?= number_format($landingStats['books']); ?></span>
-          <span class="landing-stat__label"><?= bookfind_translate('Books in the catalog'); ?></span>
-        </div>
-        <div class="landing-stat reveal">
-          <span class="landing-stat__icon"><svg class="icon"><use href="#i-check"/></svg></span>
-          <span class="landing-stat__value"><?= number_format($landingStats['available']); ?></span>
-          <span class="landing-stat__label"><?= bookfind_translate('Available right now'); ?></span>
-        </div>
-        <div class="landing-stat reveal">
-          <span class="landing-stat__icon"><svg class="icon"><use href="#i-arrow-up"/></svg></span>
-          <span class="landing-stat__value"><?= number_format($landingStats['loans']); ?></span>
-          <span class="landing-stat__label"><?= bookfind_translate('Loans recorded'); ?></span>
-        </div>
-        <div class="landing-stat reveal">
-          <span class="landing-stat__icon"><svg class="icon"><use href="#i-people"/></svg></span>
-          <span class="landing-stat__value"><?= number_format($landingStats['readers']); ?></span>
-          <span class="landing-stat__label"><?= bookfind_translate('Active readers'); ?></span>
-        </div>
-      </section>
+      <?php foreach ($homepageElements as $section) {
+        if (empty($section['enabled'])) {
+          continue;
+        }
 
-      <?php if (!empty($landingStats['popular'])) { ?>
-        <section class="featured reveal" aria-label="<?= bookfind_translate('Featured books'); ?>">
-          <div class="section-head">
-            <h2><?= bookfind_translate('Featured books'); ?></h2>
-            <p><?= bookfind_translate('Most borrowed books in the C.D.I. right now.'); ?></p>
-          </div>
-          <div class="books-grid">
-            <?php foreach ($landingStats['popular'] as $book) { ?>
-              <article class="book-card">
-                <div class="book-card__cover">
-                  <?php if ($book['status'] == 1) { ?>
-                    <span class="book-card__status"><span class="badge badge--warning"><?= bookfind_translate('Borrowed'); ?></span></span>
+        switch ($section['section_type']) {
+          case 'stats': ?>
+            <section class="landing-stats reveal" aria-label="<?= bookfind_translate('Library statistics'); ?>">
+              <div class="landing-stat reveal">
+                <span class="landing-stat__icon"><svg class="icon"><use href="#i-book"/></svg></span>
+                <span class="landing-stat__value"><?= number_format($landingStats['books']); ?></span>
+                <span class="landing-stat__label"><?= bookfind_translate('Books in the catalog'); ?></span>
+              </div>
+              <div class="landing-stat reveal">
+                <span class="landing-stat__icon"><svg class="icon"><use href="#i-check"/></svg></span>
+                <span class="landing-stat__value"><?= number_format($landingStats['available']); ?></span>
+                <span class="landing-stat__label"><?= bookfind_translate('Available right now'); ?></span>
+              </div>
+              <div class="landing-stat reveal">
+                <span class="landing-stat__icon"><svg class="icon"><use href="#i-arrow-up"/></svg></span>
+                <span class="landing-stat__value"><?= number_format($landingStats['loans']); ?></span>
+                <span class="landing-stat__label"><?= bookfind_translate($landingStats['loans'] === 1 ? 'Ongoing loan' : 'Ongoing loans'); ?></span>
+              </div>
+              <div class="landing-stat reveal">
+                <span class="landing-stat__icon"><svg class="icon"><use href="#i-people"/></svg></span>
+                <span class="landing-stat__value"><?= number_format($landingStats['readers']); ?></span>
+                <span class="landing-stat__label"><?= bookfind_translate('Active readers'); ?></span>
+              </div>
+            </section>
+          <?php break;
+          case 'popular':
+            if (!empty($landingStats['popular'])) { ?>
+              <section class="featured reveal" aria-label="<?= bookfind_translate('Featured books'); ?>">
+                <div class="section-head">
+                  <h2><?= bookfind_translate('Featured books'); ?></h2>
+                  <p><?= bookfind_translate('Most borrowed books in the C.D.I. right now.'); ?></p>
+                </div>
+                <div class="books-grid">
+                  <?php foreach ($landingStats['popular'] as $book) { ?>
+                    <article class="book-card">
+                      <div class="book-card__cover">
+                        <?php if ($book['status'] == 1) { ?>
+                          <span class="book-card__status"><span class="badge badge--warning"><?= bookfind_translate('Borrowed'); ?></span></span>
+                        <?php } ?>
+                        <svg class="icon"><use href="#i-book"/></svg>
+                      </div>
+                      <div class="book-card__body">
+                        <div class="book-card__title"><?= htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8'); ?></div>
+                        <div class="book-card__author"><?= htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8'); ?></div>
+                        <div class="book-card__meta">
+                          <?php if (!empty($book['type'])) { ?><span class="chip"><?= htmlspecialchars($book['type'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                          <?php if (!empty($book['genre'])) { ?><span class="chip"><?= htmlspecialchars($book['genre'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                          <?php if (!empty($book['series'])) { ?><span class="chip"><?= bookfind_translate('Volume'); ?> <?= htmlspecialchars((string)$book['volume'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+                        </div>
+                        <div class="book-card__foot">
+                          <a href="<?= url('books-reader.php?id=' . (int)$book['id']); ?>" class="btn btn--secondary"><?= bookfind_translate('View'); ?></a>
+                        </div>
+                      </div>
+                    </article>
                   <?php } ?>
-                  <svg class="icon"><use href="#i-book"/></svg>
                 </div>
-                <div class="book-card__body">
-                  <div class="book-card__title"><?= htmlspecialchars($book['title']); ?></div>
-                  <div class="book-card__author"><?= htmlspecialchars($book['author']); ?></div>
-                  <div class="book-card__meta">
-                    <?php if (!empty($book['type'])) { ?><span class="chip"><?= htmlspecialchars($book['type']); ?></span><?php } ?>
-                    <?php if (!empty($book['genre'])) { ?><span class="chip"><?= htmlspecialchars($book['genre']); ?></span><?php } ?>
-                    <?php if (!empty($book['series'])) { ?><span class="chip"><?= bookfind_translate('Volume'); ?> <?= htmlspecialchars($book['volume']); ?></span><?php } ?>
+              </section>
+            <?php }
+            break;
+          case 'steps': ?>
+            <section class="steps reveal">
+              <div class="section-head">
+                <h2><?= bookfind_translate('How does it work?'); ?></h2>
+                <p><?= bookfind_translate('Three steps to get the most out of the library.'); ?></p>
+              </div>
+              <div class="grid grid--3">
+                <div class="step reveal">
+                  <div class="step__head">
+                    <span class="step__icon"><svg class="icon"><use href="#i-search"/></svg></span>
+                    <span class="step__num">1</span>
                   </div>
-                  <div class="book-card__foot">
-                    <a href="<?= url('books-reader.php?id=' . (int)$book['id']); ?>" class="btn btn--secondary"><?= bookfind_translate('View'); ?></a>
+                  <h3><?= bookfind_translate('Search'); ?></h3>
+                  <p><?= bookfind_translate("Find the book you're looking for across the entire C.D.I. catalog."); ?></p>
+                </div>
+                <div class="step reveal">
+                  <div class="step__head">
+                    <span class="step__icon"><svg class="icon"><use href="#i-book"/></svg></span>
+                    <span class="step__num">2</span>
+                  </div>
+                  <h3><?= bookfind_translate('Borrow'); ?></h3>
+                  <p><?= bookfind_translate('A manager records your loan in a few seconds.'); ?></p>
+                </div>
+                <div class="step reveal">
+                  <div class="step__head">
+                    <span class="step__icon"><svg class="icon"><use href="#i-arrow-up"/></svg></span>
+                    <span class="step__num">3</span>
+                  </div>
+                  <h3><?= bookfind_translate('Track'); ?></h3>
+                  <p><?= bookfind_translate('Find your due dates and returns from your profile.'); ?></p>
+                </div>
+              </div>
+            </section>
+          <?php break;
+          case 'cta':
+            if (!isset($_SESSION['auth'])) { ?>
+              <section class="cta reveal">
+                <div class="cta__inner">
+                  <h2><?= bookfind_translate('Ready to explore the catalog?'); ?></h2>
+                  <p><?= bookfind_translate('Create an account to borrow and track your books.'); ?></p>
+                  <div class="btn-group">
+                    <a href="<?= url('signup.php'); ?>" class="btn btn--primary btn--lg"><?= bookfind_translate('Sign up'); ?></a>
+                    <a href="<?= url('login.php'); ?>" class="btn btn--secondary btn--lg"><?= bookfind_translate('Sign in'); ?></a>
                   </div>
                 </div>
-              </article>
-            <?php } ?>
-          </div>
-        </section>
-      <?php } ?>
-
-      <section class="steps reveal">
-        <div class="section-head">
-          <h2><?= bookfind_translate('How does it work?'); ?></h2>
-          <p><?= bookfind_translate('Three steps to get the most out of the library.'); ?></p>
-        </div>
-        <div class="grid grid--3">
-          <div class="step reveal">
-            <div class="step__head">
-              <span class="step__icon"><svg class="icon"><use href="#i-search"/></svg></span>
-              <span class="step__num">1</span>
-            </div>
-            <h3><?= bookfind_translate('Search'); ?></h3>
-            <p><?= bookfind_translate("Find the book you're looking for across the entire C.D.I. catalog."); ?></p>
-          </div>
-          <div class="step reveal">
-            <div class="step__head">
-              <span class="step__icon"><svg class="icon"><use href="#i-book"/></svg></span>
-              <span class="step__num">2</span>
-            </div>
-            <h3><?= bookfind_translate('Borrow'); ?></h3>
-            <p><?= bookfind_translate('A manager records your loan in a few seconds.'); ?></p>
-          </div>
-          <div class="step reveal">
-            <div class="step__head">
-              <span class="step__icon"><svg class="icon"><use href="#i-arrow-up"/></svg></span>
-              <span class="step__num">3</span>
-            </div>
-            <h3><?= bookfind_translate('Track'); ?></h3>
-            <p><?= bookfind_translate('Find your due dates and returns from your profile.'); ?></p>
-          </div>
-        </div>
-      </section>
-
-      <?php if (!isset($_SESSION['auth'])) { ?>
-        <section class="cta reveal">
-          <div class="cta__inner">
-            <h2><?= bookfind_translate('Ready to explore the catalog?'); ?></h2>
-            <p><?= bookfind_translate('Create an account to borrow and track your books.'); ?></p>
-            <div class="btn-group">
-              <a href="<?= url('signup.php'); ?>" class="btn btn--primary btn--lg"><?= bookfind_translate('Sign up'); ?></a>
-              <a href="<?= url('login.php'); ?>" class="btn btn--secondary btn--lg"><?= bookfind_translate('Sign in'); ?></a>
-            </div>
-          </div>
-        </section>
-      <?php } ?>
+              </section>
+            <?php }
+            break;
+          case 'custom':
+            $customTitle = (string)($section['title'] ?? '');
+            $customImageUrl = bookfind_homepage_image_url($section['image_path'] ?? null);
+            $customBody = (string)($section['body'] ?? '');
+            $customLinkLabel = (string)($section['link_label'] ?? '');
+            $customLinkUrl = (string)($section['link_url'] ?? '');
+            ?>
+            <section class="homepage-custom reveal">
+              <div class="homepage-custom__content">
+                <h2><?= htmlspecialchars($customTitle, ENT_QUOTES, 'UTF-8'); ?></h2>
+                <?php if ($customBody !== '') { ?>
+                  <div class="homepage-custom__text"><?= nl2br(htmlspecialchars($customBody, ENT_QUOTES, 'UTF-8'), false); ?></div>
+                <?php } ?>
+                <?php if ($customLinkLabel !== '' && $customLinkUrl !== '') { ?>
+                  <a class="btn btn--primary mt-3" href="<?= htmlspecialchars(bookfind_homepage_link_href($customLinkUrl), ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($customLinkLabel, ENT_QUOTES, 'UTF-8'); ?></a>
+                <?php } ?>
+              </div>
+              <?php if ($customImageUrl !== null) { ?>
+                <button class="homepage-custom__image-trigger" type="button" data-modal-open="homepageImageModal" data-image-src="<?= htmlspecialchars($customImageUrl, ENT_QUOTES, 'UTF-8'); ?>" data-image-alt="<?= htmlspecialchars($customTitle, ENT_QUOTES, 'UTF-8'); ?>" aria-label="<?= htmlspecialchars(bookfind_translate('Enlarge image') . ': ' . $customTitle, ENT_QUOTES, 'UTF-8'); ?>">
+                  <img class="homepage-custom__image" src="<?= htmlspecialchars($customImageUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($customTitle, ENT_QUOTES, 'UTF-8'); ?>">
+                </button>
+              <?php } ?>
+            </section>
+            <?php break;
+          case 'category': ?>
+            <section class="homepage-category reveal" aria-labelledby="homepage-category-title-<?= (int)$section['id']; ?>">
+              <header class="homepage-category__head">
+                <h2 id="homepage-category-title-<?= (int)$section['id']; ?>"><?= htmlspecialchars($section['title'], ENT_QUOTES, 'UTF-8'); ?></h2>
+              </header>
+              <div class="homepage-category__items">
+                <?php foreach ($section['items'] as $item) {
+                  if ($item['section_type'] === 'custom') {
+                    $customImageUrl = bookfind_homepage_image_url($item['image_path'] ?? null);
+                    $customBody = (string)($item['body'] ?? '');
+                    $customLinkLabel = (string)($item['link_label'] ?? '');
+                    $customLinkUrl = (string)($item['link_url'] ?? ''); ?>
+                    <article class="homepage-custom">
+                      <div class="homepage-custom__content">
+                        <h3><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                        <?php if ($customBody !== '') { ?>
+                          <div class="homepage-custom__text"><?= nl2br(htmlspecialchars($customBody, ENT_QUOTES, 'UTF-8'), false); ?></div>
+                        <?php } ?>
+                        <?php if ($customLinkLabel !== '' && $customLinkUrl !== '') { ?>
+                          <a class="btn btn--primary mt-3" href="<?= htmlspecialchars(bookfind_homepage_link_href($customLinkUrl), ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($customLinkLabel, ENT_QUOTES, 'UTF-8'); ?></a>
+                        <?php } ?>
+                      </div>
+                      <?php if ($customImageUrl !== null) { ?>
+                        <button class="homepage-custom__image-trigger" type="button" data-modal-open="homepageImageModal" data-image-src="<?= htmlspecialchars($customImageUrl, ENT_QUOTES, 'UTF-8'); ?>" data-image-alt="<?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8'); ?>" aria-label="<?= htmlspecialchars(bookfind_translate('Enlarge image') . ': ' . $item['title'], ENT_QUOTES, 'UTF-8'); ?>">
+                          <img class="homepage-custom__image" src="<?= htmlspecialchars($customImageUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8'); ?>">
+                        </button>
+                      <?php } ?>
+                    </article>
+                  <?php } elseif ($item['section_type'] === 'playlist') { ?>
+                    <article class="homepage-playlist">
+                      <div class="section-head">
+                        <h3><?= htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                        <?php if (!empty($item['body'])) { ?>
+                          <p><?= nl2br(htmlspecialchars($item['body'], ENT_QUOTES, 'UTF-8'), false); ?></p>
+                        <?php } ?>
+                      </div>
+                      <?php if ($item['books'] !== []) { ?>
+                        <div class="books-grid">
+                          <?php foreach ($item['books'] as $book) {
+                            renderHomepageBookCard($book);
+                          } ?>
+                        </div>
+                      <?php } ?>
+                    </article>
+                  <?php }
+                } ?>
+              </div>
+            </section>
+            <?php break;
+        }
+      } ?>
     </div>
   </main>
+
+  <div class="modal homepage-image-modal" id="homepageImageModal">
+    <div class="modal__backdrop">
+      <div class="modal__dialog homepage-image-modal__dialog" role="dialog" aria-modal="true" aria-label="<?= htmlspecialchars(bookfind_translate('Image preview'), ENT_QUOTES, 'UTF-8'); ?>">
+        <button type="button" class="modal__close homepage-image-modal__close" data-modal-close data-autofocus aria-label="<?= htmlspecialchars(bookfind_translate('Close'), ENT_QUOTES, 'UTF-8'); ?>">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+        <img class="homepage-image-modal__image" data-modal-image src="" alt="">
+      </div>
+    </div>
+  </div>
 
   <?php if (isset($_GET['signup']) and isset($_SESSION['auth'])) { ?>
     <div class="modal" id="successModal">

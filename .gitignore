@@ -6,3 +6,5 @@
 /var/backups/*.sql.gz
 /var/backups/*.partial
 /var/backups/.auto-backup.lock
+/assets/uploads/homepage/*
+!/assets/uploads/homepage/.htaccess
