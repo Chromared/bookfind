@@ -1,5 +1,6 @@
 .vscode/
 .idea/
+.env-tools/
 .last_log_cleanup
 .freebuff
 /var/backups/*.sql.gz
