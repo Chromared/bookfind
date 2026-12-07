@@ -22,6 +22,7 @@ $homepageError = null;
 $homepageFeedback = $_SESSION['homepage_feedback'] ?? null;
 unset($_SESSION['homepage_feedback']);
 $books = [];
+$bookLabels = [];
 
 if (!$db instanceof PDO) {
     $homepageError = bookfind_translate('The database connection is unavailable.');
@@ -30,6 +31,9 @@ if (!$db instanceof PDO) {
         bookfind_homepage_ensure_schema($db);
         $homepage = bookfind_homepage_load($db);
         $books = $db->query('SELECT id, title, author FROM books ORDER BY title, author')->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($books as $book) {
+            $bookLabels[(string)$book['id']] = $book['title'] . ' — ' . $book['author'];
+        }
     } catch (Throwable $exception) {
         error_log('BookFind could not initialize homepage settings: ' . $exception->getMessage());
         $homepageError = bookfind_translate('Homepage settings could not be loaded. Check the server logs.');
@@ -163,6 +167,10 @@ $sectionLabels = [
     'cta' => bookfind_translate('Sign-up invitation'),
 ];
 $orderedSections = $homepage['sections'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $sectionInputs = is_array($_POST['sections'] ?? null) ? $_POST['sections'] : [];
+    $orderedSections = bookfind_homepage_section_form_state($orderedSections, $sectionInputs);
+}
 usort($orderedSections, static function ($left, $right) {
     return [$left['position'], $left['id'] ?? 0] <=> [$right['position'], $right['id'] ?? 0];
 });
@@ -257,7 +265,7 @@ uasort($playlistForms, static function ($left, $right) {
                                         </label>
                                         <label class="homepage-position">
                                             <span><?= bookfind_translate('Position'); ?></span>
-                                            <input class="input homepage-top-position" type="number" min="1" max="999" name="sections[<?= homepage_escape($key); ?>][position]" value="<?= (int)$section['position']; ?>" required>
+                                            <input class="input homepage-top-position" type="number" min="1" max="999" name="sections[<?= homepage_escape($key); ?>][position]" value="<?= homepage_escape($section['position']); ?>" required>
                                         </label>
                                     </div>
                                 <?php } ?>
@@ -389,7 +397,8 @@ uasort($playlistForms, static function ($left, $right) {
                                     $selectedBooks = [];
                                     foreach ($playlist['books'] ?? [] as $selectedBook) {
                                         $selectedBooks[] = (int)(is_array($selectedBook) ? ($selectedBook['id'] ?? 0) : $selectedBook);
-                                    } ?>
+                                    }
+                                    $selectedBooks = array_values(array_unique($selectedBooks)); ?>
                                     <article class="homepage-block homepage-playlist-editor">
                                         <div class="homepage-block__head">
                                             <h2><?= bookfind_translate('Reading list'); ?></h2>
@@ -420,14 +429,17 @@ uasort($playlistForms, static function ($left, $right) {
                                             <textarea class="textarea" id="playlist-body-<?= homepage_escape($key); ?>" name="playlists[<?= homepage_escape($key); ?>][body]" rows="3" maxlength="5000"><?= homepage_escape($playlist['body'] ?? ''); ?></textarea>
                                         </div>
                                         <div class="field">
-                                            <label class="label" for="playlist-books-<?= homepage_escape($key); ?>"><?= bookfind_translate('Books in this list'); ?></label>
-                                            <input class="input homepage-book-filter" type="search" placeholder="<?= homepage_escape(bookfind_translate('Filter books')); ?>" aria-label="<?= homepage_escape(bookfind_translate('Filter books')); ?>">
-                                            <select class="select homepage-book-select" id="playlist-books-<?= homepage_escape($key); ?>" name="playlists[<?= homepage_escape($key); ?>][book_ids][]" multiple size="8">
-                                                <?php foreach ($books as $book) { ?>
-                                                    <option value="<?= (int)$book['id']; ?>" <?= in_array((int)$book['id'], $selectedBooks, true) ? 'selected' : ''; ?>><?= homepage_escape($book['title'] . ' — ' . $book['author']); ?></option>
+                                            <button class="btn btn--secondary" type="button" data-modal-open="homepageBookPicker" data-book-picker-target="playlist-books-<?= homepage_escape($key); ?>" data-book-picker-name="playlists[<?= homepage_escape($key); ?>][book_ids][]">
+                                                <?= bookfind_translate('Books in this list'); ?> (<span data-book-picker-count><?= count($selectedBooks); ?></span>)
+                                            </button>
+                                            <div class="homepage-book-selection" id="playlist-books-<?= homepage_escape($key); ?>">
+                                                <?php foreach (array_unique($selectedBooks) as $selectedBookId) { ?>
+                                                    <div class="homepage-book-selection__item">
+                                                        <input type="hidden" name="playlists[<?= homepage_escape($key); ?>][book_ids][]" value="<?= (int)$selectedBookId; ?>">
+                                                        <span><?= homepage_escape($bookLabels[(string)$selectedBookId] ?? ('#' . $selectedBookId)); ?></span>
+                                                    </div>
                                                 <?php } ?>
-                                            </select>
-                                            <p class="text-subtle"><?= bookfind_translate('Use Ctrl or Command to select several books.'); ?></p>
+                                            </div>
                                         </div>
                                         <div class="homepage-section-row">
                                             <label class="check">
@@ -544,14 +556,10 @@ uasort($playlistForms, static function ($left, $right) {
                         <textarea class="textarea" id="playlist-body-__KEY__" name="playlists[__KEY__][body]" rows="3" maxlength="5000"></textarea>
                     </div>
                     <div class="field">
-                        <label class="label" for="playlist-books-__KEY__"><?= bookfind_translate('Books in this list'); ?></label>
-                        <input class="input homepage-book-filter" type="search" placeholder="<?= homepage_escape(bookfind_translate('Filter books')); ?>" aria-label="<?= homepage_escape(bookfind_translate('Filter books')); ?>">
-                        <select class="select homepage-book-select" id="playlist-books-__KEY__" name="playlists[__KEY__][book_ids][]" multiple size="8">
-                            <?php foreach ($books as $book) { ?>
-                                <option value="<?= (int)$book['id']; ?>"><?= homepage_escape($book['title'] . ' — ' . $book['author']); ?></option>
-                            <?php } ?>
-                        </select>
-                        <p class="text-subtle"><?= bookfind_translate('Use Ctrl or Command to select several books.'); ?></p>
+                        <button class="btn btn--secondary" type="button" data-modal-open="homepageBookPicker" data-book-picker-target="playlist-books-__KEY__" data-book-picker-name="playlists[__KEY__][book_ids][]">
+                            <?= bookfind_translate('Books in this list'); ?> (<span data-book-picker-count>0</span>)
+                        </button>
+                        <div class="homepage-book-selection" id="playlist-books-__KEY__"></div>
                     </div>
                     <div class="homepage-section-row">
                         <label class="check">
@@ -565,6 +573,32 @@ uasort($playlistForms, static function ($left, $right) {
                     </div>
                 </article>
             </template>
+
+            <div class="modal" id="homepageBookPicker" data-book-picker-modal aria-hidden="true">
+                <div class="modal__backdrop">
+                    <section class="modal__dialog homepage-book-picker__dialog" role="dialog" aria-modal="true" aria-labelledby="homepageBookPickerTitle">
+                        <div class="modal__header">
+                            <h2 class="modal__title" id="homepageBookPickerTitle"><?= bookfind_translate('Books in this list'); ?></h2>
+                            <button class="modal__close" type="button" data-modal-close aria-label="<?= homepage_escape(bookfind_translate('Close')); ?>">&times;</button>
+                        </div>
+                        <div class="modal__body">
+                            <input class="input" type="search" data-book-picker-search data-autofocus placeholder="<?= homepage_escape(bookfind_translate('Filter books')); ?>" aria-label="<?= homepage_escape(bookfind_translate('Filter books')); ?>">
+                            <div class="homepage-book-picker__list" data-book-picker-list>
+                                <?php foreach ($books as $book) {
+                                    $bookLabel = $bookLabels[(string)$book['id']]; ?>
+                                    <label class="homepage-book-option">
+                                        <input type="checkbox" data-book-picker-book value="<?= (int)$book['id']; ?>" data-book-label="<?= homepage_escape($bookLabel); ?>">
+                                        <span><?= homepage_escape($bookLabel); ?></span>
+                                    </label>
+                                <?php } ?>
+                            </div>
+                        </div>
+                        <div class="modal__footer">
+                            <button class="btn btn--primary" type="button" data-book-picker-apply data-modal-close><?= bookfind_translate('Apply'); ?></button>
+                        </div>
+                    </section>
+                </div>
+            </div>
         </div>
     </main>
     <script nonce="<?= homepage_escape($_SESSION['csp_nonce'] ?? ''); ?>">
@@ -631,16 +665,79 @@ uasort($playlistForms, static function ($left, $right) {
             html = html.replace('name="playlists[' + key + '][position]" value="1"', 'name="playlists[' + key + '][position]" value="' + (homepageMaximum('.homepage-item-position') + 1) + '"');
             document.getElementById('homepagePlaylists').insertAdjacentHTML('beforeend', html);
         });
-        document.addEventListener('input', function (event) {
-            if (!event.target.matches('.homepage-book-filter')) {
+        function homepageFilterBooks(search) {
+            var filter = search.value.toLocaleLowerCase();
+            var options = document.querySelectorAll('[data-book-picker-book]');
+            for (var index = 0; index < options.length; index++) {
+                var option = options[index];
+                option.parentElement.hidden = option.getAttribute('data-book-label').toLocaleLowerCase().indexOf(filter) === -1;
+            }
+        }
+        document.addEventListener('click', function (event) {
+            var pickerTrigger = event.target.closest('[data-book-picker-target]');
+            if (pickerTrigger) {
+                var picker = document.querySelector('[data-book-picker-modal]');
+                var selection = document.getElementById(pickerTrigger.getAttribute('data-book-picker-target'));
+                if (!picker || !selection) {
+                    return;
+                }
+
+                var selectedIds = {};
+                var selectedInputs = selection.querySelectorAll('input[type="hidden"]');
+                for (var selectedIndex = 0; selectedIndex < selectedInputs.length; selectedIndex++) {
+                    selectedIds[selectedInputs[selectedIndex].value] = true;
+                }
+                var options = picker.querySelectorAll('[data-book-picker-book]');
+                for (var optionIndex = 0; optionIndex < options.length; optionIndex++) {
+                    options[optionIndex].checked = Boolean(selectedIds[options[optionIndex].value]);
+                }
+                var search = picker.querySelector('[data-book-picker-search]');
+                search.value = '';
+                homepageFilterBooks(search);
+                picker.dataset.targetId = selection.id;
+                picker.dataset.inputName = pickerTrigger.getAttribute('data-book-picker-name');
+                picker.homepageBookPickerTrigger = pickerTrigger;
                 return;
             }
-            var select = event.target.parentElement.querySelector('.homepage-book-select');
-            var filter = event.target.value.toLocaleLowerCase();
-            for (var index = 0; index < select.options.length; index++) {
-                var option = select.options[index];
-                option.hidden = option.text.toLocaleLowerCase().indexOf(filter) === -1;
+
+            var applyButton = event.target.closest('[data-book-picker-apply]');
+            if (!applyButton) {
+                return;
             }
+            var picker = applyButton.closest('[data-book-picker-modal]');
+            var selection = picker && document.getElementById(picker.dataset.targetId);
+            if (!picker || !selection || !picker.dataset.inputName) {
+                return;
+            }
+
+            while (selection.firstChild) {
+                selection.removeChild(selection.firstChild);
+            }
+            var selectedBooks = picker.querySelectorAll('[data-book-picker-book]:checked');
+            for (var bookIndex = 0; bookIndex < selectedBooks.length; bookIndex++) {
+                var checkbox = selectedBooks[bookIndex];
+                var item = document.createElement('div');
+                item.className = 'homepage-book-selection__item';
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = picker.dataset.inputName;
+                input.value = checkbox.value;
+                var label = document.createElement('span');
+                label.textContent = checkbox.getAttribute('data-book-label');
+                item.appendChild(input);
+                item.appendChild(label);
+                selection.appendChild(item);
+            }
+            var count = picker.homepageBookPickerTrigger.querySelector('[data-book-picker-count]');
+            if (count) {
+                count.textContent = selectedBooks.length;
+            }
+        });
+        document.addEventListener('input', function (event) {
+            if (!event.target.matches('[data-book-picker-search]')) {
+                return;
+            }
+            homepageFilterBooks(event.target);
         });
     </script>
     <?php include ROOT_PATH . '/includes/footer.php'; ?>

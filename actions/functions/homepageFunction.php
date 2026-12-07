@@ -380,6 +380,38 @@ function bookfind_homepage_resequence_positions(array $items): array
     return $items;
 }
 
+function bookfind_homepage_section_form_state(array $sections, array $inputs): array
+{
+    foreach ($sections as &$section) {
+        $key = (string)($section['section_key'] ?? '');
+        $input = $inputs[$key] ?? [];
+        if (!is_array($input)) {
+            $input = [];
+        }
+
+        if (is_scalar($input['position'] ?? null)) {
+            $section['position'] = (string)$input['position'];
+        }
+        $enabled = $input['enabled'] ?? null;
+        $section['enabled'] = is_scalar($enabled) && (string)$enabled === '1' ? 1 : 0;
+    }
+    unset($section);
+
+    return $sections;
+}
+
+function bookfind_homepage_image_dimensions_are_allowed(int $width, int $height): bool
+{
+    $maximumDimension = 12000;
+    $maximumPixels = 50000000;
+
+    return $width > 0
+        && $height > 0
+        && $width <= $maximumDimension
+        && $height <= $maximumDimension
+        && $width <= intdiv($maximumPixels, $height);
+}
+
 function bookfind_homepage_save(PDO $db, array $homepage, array $post, array $files): void
 {
     $existingCategories = [];
@@ -932,6 +964,9 @@ function bookfind_homepage_upload_image(array $file): ?string
 
     $width = (int)$imageInfo[0];
     $height = (int)$imageInfo[1];
+    if (!bookfind_homepage_image_dimensions_are_allowed($width, $height)) {
+        throw new InvalidArgumentException(bookfind_translate('The image dimensions are too large.'));
+    }
 
     $uploadDirectory = ROOT_PATH . '/assets/uploads/homepage';
     if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
