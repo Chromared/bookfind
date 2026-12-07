@@ -56,6 +56,35 @@ $assert(
     'Moving an item onto an occupied position must shift the other items down.'
 );
 
+$sectionState = bookfind_homepage_section_form_state([
+    ['section_key' => 'stats', 'position' => 1, 'enabled' => 1],
+    ['section_key' => 'popular', 'position' => 2, 'enabled' => 1],
+    ['section_key' => 'steps', 'position' => 3, 'enabled' => 1],
+], [
+    'stats' => ['position' => '7', 'enabled' => '1'],
+    'popular' => ['position' => 'invalid'],
+]);
+$assert(
+    $sectionState[0]['position'] === '7'
+        && $sectionState[0]['enabled'] === 1
+        && $sectionState[1]['position'] === 'invalid'
+        && $sectionState[1]['enabled'] === 0
+        && $sectionState[2]['position'] === 3
+        && $sectionState[2]['enabled'] === 0,
+    'Submitted section positions and checkbox states must survive validation errors.'
+);
+
+$assert(
+    bookfind_homepage_image_dimensions_are_allowed(4960, 7016),
+    'Large A4 posters at 600 DPI must be accepted.'
+);
+$assert(
+    !bookfind_homepage_image_dimensions_are_allowed(12001, 1)
+        && !bookfind_homepage_image_dimensions_are_allowed(10000, 5001)
+        && !bookfind_homepage_image_dimensions_are_allowed(0, 100),
+    'Unreasonably large or invalid image dimensions must be rejected.'
+);
+
 $keys = array_column($homepage['sections'], 'section_key');
 $assert($keys === ['stats', 'popular', 'steps', 'cta'], 'Built-in homepage sections must have the expected default order.');
 

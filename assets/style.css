@@ -951,7 +951,15 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
 .homepage-block__remove { color: var(--danger); }
 .homepage-image-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .homepage-image-preview img { width: auto; max-width: min(320px, 100%); max-height: 180px; object-fit: contain; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
-.homepage-book-select { min-height: 180px; }
+.homepage-book-selection { display: grid; gap: 6px; margin-top: 10px; }
+.homepage-book-selection__item { padding: 8px 10px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface-1); color: var(--ink-subtle); overflow-wrap: anywhere; }
+.modal__dialog.homepage-book-picker__dialog { max-width: 720px; }
+.homepage-book-picker__list { display: grid; gap: 4px; max-height: min(52vh, 480px); margin-top: 14px; overflow-y: auto; }
+.homepage-book-option { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md); cursor: pointer; }
+.homepage-book-option:hover { background: var(--surface-2); }
+.homepage-book-option[hidden] { display: none; }
+.homepage-book-option input { margin-top: 3px; flex: none; accent-color: var(--primary); }
+.homepage-book-option span { overflow-wrap: anywhere; }
 .homepage-editor__actions { display: flex; justify-content: flex-end; }
 @media (max-width: 700px) {
   .homepage-custom { grid-template-columns: 1fr; }
