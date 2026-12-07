@@ -43,13 +43,13 @@ if (isset($_POST['databaseValidate'])) {
         $db_update_type = 'danger';
     }
 
+    $expectedTables = [];
     if ($testOk) {
         $sqlPath = realpath(ROOT_PATH . '/actions/bookfind.sql');
         if ($sqlPath === false) {
             $sqlPath = ROOT_PATH . '/actions/bookfind.sql';
         }
 
-        $expectedTables = [];
         if (is_readable($sqlPath)) {
             $sqlContent = file_get_contents($sqlPath);
             if ($sqlContent !== false) {
@@ -63,13 +63,19 @@ if (isset($_POST['databaseValidate'])) {
             $testOk = false;
         }
 
-        if (empty($db_update_msg) && !empty($expectedTables)) {
+        if ($testOk && !empty($expectedTables)) {
             $missingTables = [];
             $checkStmt = $testBdd->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = :schema AND table_name = :table');
+            $homepageTables = [
+                'homepage_settings',
+                'homepage_sections',
+                'homepage_categories',
+                'homepage_playlist_books',
+            ];
             foreach ($expectedTables as $t) {
                 $checkStmt->execute(['schema' => $newDbname, 'table' => $t]);
                 $count = (int) $checkStmt->fetchColumn();
-                if ($count === 0) {
+                if ($count === 0 && !in_array($t, $homepageTables, true)) {
                     $missingTables[] = $t;
                 }
             }
@@ -80,49 +86,61 @@ if (isset($_POST['databaseValidate'])) {
                 $testOk = false;
             }
         }
+    }
 
-        if ($testOk) {
-            $fileContent = file_get_contents($filePath);
-
-            // Use preg_replace_callback + var_export to write properly escaped PHP values
-            $fileContent = preg_replace_callback('/\\$host\s*=\s*\'[^\']*\';/', function ($m) use ($newHost) {
-                return '$host = ' . var_export($newHost, true) . ';';
-            }, $fileContent);
-
-            $fileContent = preg_replace_callback('/\\$username\s*=\s*\'[^\']*\';/', function ($m) use ($newUsername) {
-                return '$username = ' . var_export($newUsername, true) . ';';
-            }, $fileContent);
-
-            $fileContent = preg_replace_callback('/\\$password\s*=\s*\'[^\']*\';/', function ($m) use ($newPassword) {
-                return '$password = ' . var_export($newPassword, true) . ';';
-            }, $fileContent);
-
-            $fileContent = preg_replace_callback('/\\$dbname\s*=\s*\'[^\']*\';/', function ($m) use ($newDbname) {
-                return '$dbname = ' . var_export($newDbname, true) . ';';
-            }, $fileContent);
-
-            file_put_contents($filePath, $fileContent);
-
-            if (is_readable($filePath)) {
-                include $filePath;
-            }
-
-            $appBdd = $GLOBALS['db'] ?? null;
-            if ($appBdd instanceof PDO) {
-                try {
-                    $check = $appBdd->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'logs'");
-                    $check->execute();
-                    if ((int) $check->fetchColumn() > 0) {
-                        SaveLog($appBdd, $_SERVER['REQUEST_URI'], 'database.php modified', 'Database connection details modified');
-                    }
-                } catch (Exception $e) {
-                }
-            }
-
-            $db_update_msg = bookfind_translate('Details saved successfully.');
-            $db_update_type = 'success';
-
-            header('Location: ' . url('gestion/bookfind.php?tab=database'));
+    if ($testOk) {
+        require_once ROOT_PATH . '/actions/functions/homepageFunction.php';
+        try {
+            bookfind_homepage_ensure_schema($testBdd);
+        } catch (Throwable $exception) {
+            error_log('BookFind could not migrate homepage configuration tables: ' . $exception->getMessage());
+            $db_update_msg = bookfind_translate('Unable to prepare the homepage settings tables. Check the database privileges.');
+            $db_update_type = 'danger';
+            $testOk = false;
         }
+    }
+
+    if ($testOk) {
+        $fileContent = file_get_contents($filePath);
+
+        // Use preg_replace_callback + var_export to write properly escaped PHP values
+        $fileContent = preg_replace_callback('/\\$host\s*=\s*\'[^\']*\';/', function ($m) use ($newHost) {
+            return '$host = ' . var_export($newHost, true) . ';';
+        }, $fileContent);
+
+        $fileContent = preg_replace_callback('/\\$username\s*=\s*\'[^\']*\';/', function ($m) use ($newUsername) {
+            return '$username = ' . var_export($newUsername, true) . ';';
+        }, $fileContent);
+
+        $fileContent = preg_replace_callback('/\\$password\s*=\s*\'[^\']*\';/', function ($m) use ($newPassword) {
+            return '$password = ' . var_export($newPassword, true) . ';';
+        }, $fileContent);
+
+        $fileContent = preg_replace_callback('/\\$dbname\s*=\s*\'[^\']*\';/', function ($m) use ($newDbname) {
+            return '$dbname = ' . var_export($newDbname, true) . ';';
+        }, $fileContent);
+
+        file_put_contents($filePath, $fileContent);
+
+        if (is_readable($filePath)) {
+            include $filePath;
+        }
+
+        $appBdd = $GLOBALS['db'] ?? null;
+        if ($appBdd instanceof PDO) {
+            try {
+                $check = $appBdd->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'logs'");
+                $check->execute();
+                if ((int) $check->fetchColumn() > 0) {
+                    SaveLog($appBdd, $_SERVER['REQUEST_URI'], 'database.php modified', 'Database connection details modified');
+                }
+            } catch (Exception $e) {
+            }
+        }
+
+        $db_update_msg = bookfind_translate('Details saved successfully.');
+        $db_update_type = 'success';
+
+        header('Location: ' . url('gestion/bookfind.php?tab=database'));
     }
 }
