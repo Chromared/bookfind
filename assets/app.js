@@ -89,7 +89,14 @@
     var opener = e.target.closest("[data-modal-open]");
     if (opener) {
       var modal = document.getElementById(opener.getAttribute("data-modal-open"));
-      if (modal) openModal(modal);
+      if (modal) {
+        var image = modal.querySelector("[data-modal-image]");
+        if (image && opener.hasAttribute("data-image-src")) {
+          image.src = opener.getAttribute("data-image-src");
+          image.alt = opener.getAttribute("data-image-alt") || "";
+        }
+        openModal(modal);
+      }
       return;
     }
     var closer = e.target.closest("[data-modal-close]");

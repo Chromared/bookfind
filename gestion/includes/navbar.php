@@ -31,6 +31,7 @@ $titles = [
   'books-reader.php' => 'Book details',
   'users.php' => 'Users',
   'update-user.php' => 'Edit a user',
+  'homepage.php' => 'Homepage',
   'bookfind.php' => 'Manage BookFind',
   'logs.php' => 'Logs',
   'config-ht.php' => '.htaccess tools',
@@ -111,7 +112,7 @@ if ($currentPage === 'bookfind.php' && $tab === 'backups') {
                               } ?>" href="<?= url('gestion/bookfind.php?tab=users'); ?>">
         <svg class="icon">
           <use href="#i-upload" />
-        </svg><?php echo bookfind_translate('Import users and regenerate usernames'); ?>
+        </svg><?php echo bookfind_translate('Import users'); ?>
       </a>
       <a class="sidebar__link <?php if ($currentPage == 'logs.php') {
                                 echo 'is-active';
@@ -133,6 +134,17 @@ if ($currentPage === 'bookfind.php' && $tab === 'backups') {
         <svg class="icon">
           <use href="#i-db" />
         </svg><?= bookfind_translate('Backups'); ?>
+      </a>
+    <?php } ?>
+
+    <?php if (in_array((string)($_SESSION['grade'] ?? ''), ['1', '2'], true)) { ?>
+      <div class="sidebar__label"><?= bookfind_translate('Customization'); ?></div>
+      <a class="sidebar__link <?php if ($currentPage == 'homepage.php') {
+                                echo 'is-active';
+                              } ?>" href="<?= url('gestion/homepage.php'); ?>">
+        <svg class="icon">
+          <use href="#i-palette" />
+        </svg><?= bookfind_translate('Homepage'); ?>
       </a>
     <?php } ?>
   </nav>

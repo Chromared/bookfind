@@ -430,6 +430,36 @@ code, pre, .mono { font-family: var(--font-mono); font-size: 13px; }
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .input:disabled, .input[readonly] { background: var(--surface-2); color: var(--ink-tertiary); border-color: var(--hairline); }
+.admin input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 5px;
+  color: var(--ink-subtle);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-text);
+  font-size: 14px;
+}
+.admin input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 12px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.admin input[type="file"]::file-selector-button:hover {
+  background: var(--surface-3);
+  border-color: var(--hairline-tertiary);
+}
+.admin input[type="file"]:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
 
 .select {
   appearance: none;
@@ -701,7 +731,10 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
   background-image: radial-gradient(rgba(24, 26, 29, 0.07) 1px, transparent 1.4px);
 }
 .hero__content { position: relative; z-index: 1; max-width: 900px; }
-.hero__title { font-size: clamp(3.25rem, 7vw, 5.5rem); letter-spacing: -0.04em; margin-bottom: 1.5rem; line-height: 1.05; }
+.hero__title { font-size: clamp(3.25rem, 7vw, 5.5rem); letter-spacing: -0.04em; margin-bottom: 12px; line-height: 1.05; }
+.hero__school-logo { display: block; width: auto; max-width: min(320px, 70vw); max-height: 160px; object-fit: contain; margin-bottom: 24px; }
+.hero__school-logo + .hero__title { font-size: clamp(2.5rem, 5vw, 4.5rem); }
+.hero__subtitle { max-width: 700px; margin: 0; color: var(--ink-subtle); font-size: clamp(1rem, 1.8vw, 1.25rem); line-height: 1.6; }
 .hero__accent {
   background: linear-gradient(90deg, var(--primary-hover) 0%, var(--success) 50%, var(--primary-hover) 100%);
   background-size: 200% 100%;
@@ -715,19 +748,11 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
   100% { background-position: 200% 50%; }
 }
 
-/* Hero — popular links */
-.hero__popular { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 32px; }
-.hero__popular-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-tertiary); }
-.hero__popular-list { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.chip--link { color: var(--ink-muted); text-decoration: none; transition: color 140ms ease, border-color 140ms ease, background 140ms ease, transform 140ms ease; }
-.chip--link:hover { color: var(--primary); border-color: var(--primary-soft-border); background: var(--primary-soft); transform: translateY(-1px); }
-
 /* Landing — entrance animation (hero) */
-.hero__title, .hero__popular {
+.hero__title {
   animation: heroReveal 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .hero__title { animation-delay: 60ms; }
-.hero__popular { animation-delay: 140ms; }
 @keyframes heroReveal {
   from { opacity: 0; transform: translateY(20px) scale(0.985); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: blur(0); }
@@ -745,7 +770,7 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
 .steps .reveal:nth-child(3) { transition-delay: 200ms; }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
-  .hero__title, .hero__popular, .hero__accent { animation: none; }
+  .hero__title, .hero__accent { animation: none; }
   .hero::before { animation: none; }
 }
 
@@ -810,7 +835,7 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
 @media (max-width: 1024px) {
   .hero { text-align: center; }
   .hero__content { margin-inline: auto; }
-  .hero__popular, .hero__popular-list { justify-content: center; }
+  .hero__school-logo { margin-inline: auto; }
 }
 
 
@@ -881,6 +906,61 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
 
 .book-card { transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease; }
 .book-card:hover { border-color: var(--hairline-strong); transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18); }
+
+.homepage-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);
+  align-items: center;
+  gap: 28px;
+  margin-top: 40px;
+  padding: clamp(24px, 5vw, 48px);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  box-shadow: inset 0 1px 0 var(--edge-highlight);
+}
+.homepage-custom__content { min-width: 0; }
+.homepage-custom__content h2,
+.homepage-custom__content h3 { margin-bottom: 12px; }
+.homepage-custom__text { color: var(--ink-subtle); line-height: 1.7; overflow-wrap: anywhere; }
+.homepage-custom__image-trigger { display: block; width: 100%; padding: 0; background: transparent; border: 0; border-radius: var(--radius-lg); cursor: zoom-in; }
+.homepage-custom__image-trigger:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.homepage-custom__image { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: var(--radius-lg); }
+.homepage-category { margin-top: 40px; }
+.homepage-category__head { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+.homepage-category__head h2 { margin: 0; }
+.homepage-category__items { display: grid; gap: 20px; }
+.homepage-category__items > .homepage-custom { margin-top: 0; }
+.homepage-playlist { min-width: 0; padding: 24px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--radius-xl); box-shadow: inset 0 1px 0 var(--edge-highlight); }
+.homepage-playlist .section-head { margin: 0 0 20px; text-align: left; }
+.homepage-playlist .section-head h3 { margin-bottom: 8px; }
+.homepage-playlist .section-head p { margin: 0; color: var(--ink-subtle); overflow-wrap: anywhere; }
+.homepage-editor { display: grid; gap: 20px; }
+.homepage-editor__fieldset { display: grid; gap: 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.homepage-editor__fieldset:disabled { opacity: 0.6; }
+.homepage-section-list { display: grid; gap: 10px; }
+.homepage-section-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--hairline); }
+.homepage-position { display: flex; align-items: center; gap: 10px; color: var(--ink-subtle); font-size: 13px; }
+.homepage-position .input { width: 90px; }
+.homepage-category-list { display: grid; gap: 16px; }
+.homepage-category-editor { padding: 20px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface-2); }
+.homepage-block-list { display: grid; gap: 16px; }
+.homepage-block { padding: 20px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface-2); }
+.homepage-block__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.homepage-block__head h2 { margin: 0; font-size: 1.1rem; }
+.homepage-block__remove { color: var(--danger); }
+.homepage-image-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.homepage-image-preview img { width: auto; max-width: min(320px, 100%); max-height: 180px; object-fit: contain; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.homepage-book-select { min-height: 180px; }
+.homepage-editor__actions { display: flex; justify-content: flex-end; }
+@media (max-width: 700px) {
+  .homepage-custom { grid-template-columns: 1fr; }
+  .homepage-custom__image { max-height: 280px; }
+  .homepage-playlist { padding: 20px; }
+  .homepage-section-row { align-items: flex-start; flex-direction: column; }
+  .homepage-block__head { align-items: flex-start; flex-direction: column; }
+  .homepage-position { width: 100%; justify-content: space-between; }
+}
 
 /* --------------------------------------------------------------------------
    14. BOOK GRID (search results)
@@ -954,6 +1034,9 @@ body.admin .page { padding-top: calc(var(--nav-h) + 36px); }
 .modal__body ul { margin: 8px 0 0; padding-left: 20px; }
 .modal__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--hairline); }
 body.modal-open { overflow: hidden; }
+.homepage-image-modal__dialog { position: relative; display: flex; align-items: center; justify-content: center; width: auto; max-width: min(96vw, 1200px); max-height: 96vh; overflow: visible; padding: 52px 16px 16px; background: var(--surface-1); }
+.homepage-image-modal__image { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(96vh - 84px); object-fit: contain; border-radius: var(--radius-lg); }
+.homepage-image-modal__close { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 8px; background: var(--surface-2); }
 
 /* --------------------------------------------------------------------------
    17. TABLE
