@@ -183,6 +183,38 @@ uasort($blockForms, static function ($left, $right) {
 uasort($playlistForms, static function ($left, $right) {
     return [$left['position'], $left['id'] ?? 0] <=> [$right['position'], $right['id'] ?? 0];
 });
+$homepageSectionForms = [];
+foreach ($orderedSections as $section) {
+    $key = $section['section_key'];
+    if (!isset($sectionLabels[$key])) {
+        continue;
+    }
+    $homepageSectionForms[] = [
+        'type' => 'section',
+        'key' => $key,
+        'label' => $sectionLabels[$key],
+        'position' => $section['position'],
+        'enabled' => $section['enabled'],
+    ];
+}
+foreach ($categoryForms as $key => $category) {
+    $homepageSectionForms[] = [
+        'type' => 'category',
+        'key' => (string)$key,
+        'label' => $category['title'] ?? '',
+        'position' => $category['position'],
+        'enabled' => $category['enabled'],
+    ];
+}
+usort($homepageSectionForms, static function ($left, $right) {
+    $leftPosition = filter_var($left['position'], FILTER_VALIDATE_INT);
+    $rightPosition = filter_var($right['position'], FILTER_VALIDATE_INT);
+    $leftPosition = $leftPosition === false ? PHP_INT_MAX : (int)$leftPosition;
+    $rightPosition = $rightPosition === false ? PHP_INT_MAX : (int)$rightPosition;
+
+    return [$leftPosition, $left['type'] === 'section' ? 0 : 1, (string)$left['key']]
+        <=> [$rightPosition, $right['type'] === 'section' ? 0 : 1, (string)$right['key']];
+});
 
 ?>
 <!DOCTYPE html>
@@ -253,21 +285,28 @@ uasort($playlistForms, static function ($left, $right) {
                     <section class="card">
                         <div class="card__header"><?= bookfind_translate('Homepage sections'); ?></div>
                         <div class="card__body">
-                            <p class="text-subtle"><?= bookfind_translate('Enable sections and choose a position. Other elements shift automatically when positions collide.'); ?></p>
-                            <div class="homepage-section-list">
-                                <?php foreach ($orderedSections as $section) {
-                                    $key = $section['section_key'];
-                                    if (!isset($sectionLabels[$key])) {
-                                        continue;
-                                    } ?>
-                                    <div class="homepage-section-row">
+                            <p class="text-subtle"><?= bookfind_translate('Enable sections and choose a position. Drag to reorder them; changing a position shifts the other sections automatically.'); ?></p>
+                            <div class="homepage-section-list" id="homepageSections">
+                                <?php foreach ($homepageSectionForms as $item) {
+                                    $key = $item['key'];
+                                    $isCategory = $item['type'] === 'category'; ?>
+                                    <div class="homepage-section-row homepage-section-row--sortable" data-homepage-section-row <?= $isCategory ? 'data-homepage-category-key="' . homepage_escape($key) . '" data-default-title="' . homepage_escape(bookfind_translate('New category')) . '"' : ''; ?>>
+                                        <button class="homepage-sort-handle" type="button" draggable="true" aria-label="<?= homepage_escape(bookfind_translate('Drag to reorder')); ?>">
+                                            <span aria-hidden="true">↕</span>
+                                        </button>
                                         <label class="check">
-                                            <input type="checkbox" name="sections[<?= homepage_escape($key); ?>][enabled]" value="1" <?= !empty($section['enabled']) ? 'checked' : ''; ?>>
-                                            <?= homepage_escape($sectionLabels[$key]); ?>
+                                            <?php if ($isCategory) { ?>
+                                                <input type="checkbox" name="categories[<?= homepage_escape($key); ?>][enabled]" value="1" <?= !empty($item['enabled']) ? 'checked' : ''; ?>>
+                                                <?= bookfind_translate('Category'); ?>:
+                                                <span data-category-section-title><?= homepage_escape($item['label'] !== '' ? $item['label'] : bookfind_translate('New category')); ?></span>
+                                            <?php } else { ?>
+                                                <input type="checkbox" name="sections[<?= homepage_escape($key); ?>][enabled]" value="1" <?= !empty($item['enabled']) ? 'checked' : ''; ?>>
+                                                <?= homepage_escape($item['label']); ?>
+                                            <?php } ?>
                                         </label>
                                         <label class="homepage-position">
                                             <span><?= bookfind_translate('Position'); ?></span>
-                                            <input class="input homepage-top-position" type="number" min="1" max="999" name="sections[<?= homepage_escape($key); ?>][position]" value="<?= homepage_escape($section['position']); ?>" required>
+                                            <input class="input homepage-top-position" type="number" min="1" max="<?= count($homepageSectionForms); ?>" name="<?= $isCategory ? 'categories[' . homepage_escape($key) . '][position]' : 'sections[' . homepage_escape($key) . '][position]'; ?>" value="<?= homepage_escape($item['position']); ?>" required>
                                         </label>
                                     </div>
                                 <?php } ?>
@@ -291,20 +330,10 @@ uasort($playlistForms, static function ($left, $right) {
                                                 </label>
                                             <?php } ?>
                                         </div>
-                                        <div class="grid grid--2">
-                                            <div class="field">
-                                                <label class="label" for="category-title-<?= homepage_escape($key); ?>"><?= bookfind_translate('Category name'); ?></label>
-                                                <input class="input" id="category-title-<?= homepage_escape($key); ?>" type="text" name="categories[<?= homepage_escape($key); ?>][title]" maxlength="120" value="<?= homepage_escape($category['title'] ?? ''); ?>" data-category-title>
-                                            </div>
-                                            <label class="homepage-position">
-                                                <span><?= bookfind_translate('Position'); ?></span>
-                                                <input class="input homepage-top-position" type="number" min="1" max="999" name="categories[<?= homepage_escape($key); ?>][position]" value="<?= (int)$category['position']; ?>" required>
-                                            </label>
+                                        <div class="field">
+                                            <label class="label" for="category-title-<?= homepage_escape($key); ?>"><?= bookfind_translate('Category name'); ?></label>
+                                            <input class="input" id="category-title-<?= homepage_escape($key); ?>" type="text" name="categories[<?= homepage_escape($key); ?>][title]" maxlength="120" value="<?= homepage_escape($category['title'] ?? ''); ?>" data-category-title>
                                         </div>
-                                        <label class="check">
-                                            <input type="checkbox" name="categories[<?= homepage_escape($key); ?>][enabled]" value="1" <?= !empty($category['enabled']) ? 'checked' : ''; ?>>
-                                            <?= bookfind_translate('Show this category'); ?>
-                                        </label>
                                     </article>
                                 <?php } ?>
                             </div>
@@ -468,27 +497,40 @@ uasort($playlistForms, static function ($left, $right) {
 
             <template id="homepageCategoryTemplate">
                 <article class="homepage-category-editor">
-                    <div class="homepage-block__head"><h2><?= bookfind_translate('Category'); ?></h2></div>
-                    <div class="grid grid--2">
-                        <div class="field">
-                            <label class="label" for="category-title-__KEY__"><?= bookfind_translate('Category name'); ?></label>
-                            <input class="input" id="category-title-__KEY__" type="text" name="categories[__KEY__][title]" maxlength="120" data-category-title>
-                        </div>
-                        <label class="homepage-position">
-                            <span><?= bookfind_translate('Position'); ?></span>
-                            <input class="input homepage-top-position" type="number" min="1" max="999" name="categories[__KEY__][position]" value="1" required>
-                        </label>
+                    <div class="homepage-block__head">
+                        <h2><?= bookfind_translate('Category'); ?></h2>
+                        <button class="btn btn--secondary homepage-block__remove" type="button" data-category-remove="__KEY__"><?= bookfind_translate('Remove this category'); ?></button>
                     </div>
+                    <div class="field">
+                        <label class="label" for="category-title-__KEY__"><?= bookfind_translate('Category name'); ?></label>
+                        <input class="input" id="category-title-__KEY__" type="text" name="categories[__KEY__][title]" maxlength="120" data-category-title>
+                    </div>
+                </article>
+            </template>
+
+            <template id="homepageCategorySectionTemplate">
+                <div class="homepage-section-row homepage-section-row--sortable" data-homepage-section-row data-homepage-category-key="__KEY__" data-default-title="<?= homepage_escape(bookfind_translate('New category')); ?>">
+                    <button class="homepage-sort-handle" type="button" draggable="true" aria-label="<?= homepage_escape(bookfind_translate('Drag to reorder')); ?>">
+                        <span aria-hidden="true">↕</span>
+                    </button>
                     <label class="check">
                         <input type="checkbox" name="categories[__KEY__][enabled]" value="1" checked>
-                        <?= bookfind_translate('Show this category'); ?>
+                        <?= bookfind_translate('Category'); ?>:
+                        <span data-category-section-title><?= bookfind_translate('New category'); ?></span>
                     </label>
-                </article>
+                    <label class="homepage-position">
+                        <span><?= bookfind_translate('Position'); ?></span>
+                        <input class="input homepage-top-position" type="number" min="1" max="1" name="categories[__KEY__][position]" value="1" required>
+                    </label>
+                </div>
             </template>
 
             <template id="homepageBlockTemplate">
                 <article class="homepage-block">
-                    <div class="homepage-block__head"><h2><?= bookfind_translate('Information block'); ?></h2></div>
+                    <div class="homepage-block__head">
+                        <h2><?= bookfind_translate('Information block'); ?></h2>
+                        <button class="btn btn--secondary homepage-block__remove" type="button" data-homepage-item-remove><?= bookfind_translate('Remove this block'); ?></button>
+                    </div>
                     <div class="grid grid--2">
                         <div class="field">
                             <label class="label" for="block-title-__KEY__"><?= bookfind_translate('Block title'); ?></label>
@@ -537,7 +579,10 @@ uasort($playlistForms, static function ($left, $right) {
 
             <template id="homepagePlaylistTemplate">
                 <article class="homepage-block homepage-playlist-editor">
-                    <div class="homepage-block__head"><h2><?= bookfind_translate('Reading list'); ?></h2></div>
+                    <div class="homepage-block__head">
+                        <h2><?= bookfind_translate('Reading list'); ?></h2>
+                        <button class="btn btn--secondary homepage-block__remove" type="button" data-homepage-item-remove><?= bookfind_translate('Remove this reading list'); ?></button>
+                    </div>
                     <div class="grid grid--2">
                         <div class="field">
                             <label class="label" for="playlist-title-__KEY__"><?= bookfind_translate('List title'); ?></label>
@@ -616,7 +661,9 @@ uasort($playlistForms, static function ($left, $right) {
             }
             return maximum;
         }
+        var homepageDefaultCategoryTitle = <?= json_encode(bookfind_translate('New category'), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP); ?>;
         function homepageUpdateCategoryOptions(key, title) {
+            var visibleTitle = title || homepageDefaultCategoryTitle;
             var selects = document.querySelectorAll('[data-category-select]');
             for (var index = 0; index < selects.length; index++) {
                 var option = selects[index].querySelector('option[value="' + key + '"]');
@@ -625,7 +672,7 @@ uasort($playlistForms, static function ($left, $right) {
                     option.value = key;
                     selects[index].appendChild(option);
                 }
-                option.textContent = title;
+                option.textContent = visibleTitle;
             }
             var templates = document.querySelectorAll('template');
             for (var templateIndex = 0; templateIndex < templates.length; templateIndex++) {
@@ -637,22 +684,142 @@ uasort($playlistForms, static function ($left, $right) {
                         templateOption.value = key;
                         templateSelects[selectIndex].appendChild(templateOption);
                     }
-                    templateOption.textContent = title;
+                    templateOption.textContent = visibleTitle;
+                }
+            }
+            var categoryRows = document.querySelectorAll('[data-homepage-category-key]');
+            for (var rowIndex = 0; rowIndex < categoryRows.length; rowIndex++) {
+                if (categoryRows[rowIndex].getAttribute('data-homepage-category-key') === key) {
+                    categoryRows[rowIndex].querySelector('[data-category-section-title]').textContent = visibleTitle;
                 }
             }
         }
         document.getElementById('addHomepageCategory').addEventListener('click', function () {
             var key = homepageKey();
             var html = document.getElementById('homepageCategoryTemplate').innerHTML.replace(/__KEY__/g, key);
-            html = html.replace('name="categories[' + key + '][position]" value="1"', 'name="categories[' + key + '][position]" value="' + (homepageMaximum('.homepage-top-position') + 1) + '"');
             document.getElementById('homepageCategories').insertAdjacentHTML('beforeend', html);
-            homepageUpdateCategoryOptions(key, '<?= homepage_escape(bookfind_translate('New category')); ?>');
+            html = document.getElementById('homepageCategorySectionTemplate').innerHTML.replace(/__KEY__/g, key);
+            document.getElementById('homepageSections').insertAdjacentHTML('beforeend', html);
+            homepageUpdateTopLevelPositions();
+            homepageUpdateCategoryOptions(key, '');
             document.getElementById('category-title-' + key).focus();
         });
         document.getElementById('homepageCategories').addEventListener('input', function (event) {
             if (event.target.matches('[data-category-title]')) {
                 var key = event.target.name.match(/^categories\[([^\]]+)\]/)[1];
                 homepageUpdateCategoryOptions(key, event.target.value);
+            }
+        });
+        document.getElementById('homepageCategories').addEventListener('click', function (event) {
+            var removeButton = event.target.closest('[data-category-remove]');
+            if (!removeButton) {
+                return;
+            }
+            var key = removeButton.getAttribute('data-category-remove');
+            var categoryEditor = document.getElementById('category-title-' + key).closest('.homepage-category-editor');
+            if (categoryEditor) {
+                categoryEditor.remove();
+            }
+            var categoryRows = document.querySelectorAll('[data-homepage-category-key]');
+            for (var rowIndex = 0; rowIndex < categoryRows.length; rowIndex++) {
+                if (categoryRows[rowIndex].getAttribute('data-homepage-category-key') === key) {
+                    categoryRows[rowIndex].remove();
+                    break;
+                }
+            }
+            var selects = document.querySelectorAll('[data-category-select]');
+            for (var selectIndex = 0; selectIndex < selects.length; selectIndex++) {
+                if (selects[selectIndex].value === key) {
+                    selects[selectIndex].value = '';
+                }
+                var option = selects[selectIndex].querySelector('option[value="' + key + '"]');
+                if (option) {
+                    option.remove();
+                }
+            }
+            var templates = document.querySelectorAll('template');
+            for (var templateIndex = 0; templateIndex < templates.length; templateIndex++) {
+                var templateOptions = templates[templateIndex].content.querySelectorAll('[data-category-select] option');
+                for (var optionIndex = 0; optionIndex < templateOptions.length; optionIndex++) {
+                    if (templateOptions[optionIndex].value === key) {
+                        templateOptions[optionIndex].remove();
+                    }
+                }
+            }
+            homepageUpdateTopLevelPositions();
+        });
+        document.getElementById('homepageEditor').addEventListener('click', function (event) {
+            var removeButton = event.target.closest('[data-homepage-item-remove]');
+            if (!removeButton) {
+                return;
+            }
+            var item = removeButton.closest('.homepage-block');
+            if (item) {
+                item.remove();
+            }
+        });
+        var homepageSections = document.getElementById('homepageSections');
+        var homepageDraggedSection = null;
+        function homepageUpdateTopLevelPositions() {
+            var rows = homepageSections.querySelectorAll('[data-homepage-section-row]');
+            var maximum = rows.length;
+            for (var index = 0; index < rows.length; index++) {
+                var position = rows[index].querySelector('.homepage-top-position');
+                position.max = maximum;
+                position.value = index + 1;
+            }
+        }
+        homepageSections.addEventListener('change', function (event) {
+            if (!event.target.matches('.homepage-top-position')) {
+                return;
+            }
+            var row = event.target.closest('[data-homepage-section-row]');
+            var rows = Array.prototype.slice.call(homepageSections.querySelectorAll('[data-homepage-section-row]'));
+            var currentIndex = rows.indexOf(row);
+            var requestedPosition = Number(event.target.value);
+            if (!Number.isInteger(requestedPosition)) {
+                requestedPosition = currentIndex + 1;
+            }
+            var targetIndex = Math.max(0, Math.min(rows.length - 1, requestedPosition - 1));
+            if (targetIndex < currentIndex) {
+                homepageSections.insertBefore(row, rows[targetIndex]);
+            } else if (targetIndex > currentIndex) {
+                homepageSections.insertBefore(row, rows[targetIndex].nextElementSibling);
+            }
+            homepageUpdateTopLevelPositions();
+        });
+        homepageSections.addEventListener('dragstart', function (event) {
+            var handle = event.target.closest('.homepage-sort-handle');
+            if (!handle) {
+                event.preventDefault();
+                return;
+            }
+            homepageDraggedSection = handle.closest('[data-homepage-section-row]');
+            homepageDraggedSection.classList.add('homepage-section-row--dragging');
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', 'homepage-section');
+        });
+        homepageSections.addEventListener('dragover', function (event) {
+            var target = event.target.closest('[data-homepage-section-row]');
+            if (!homepageDraggedSection || !target || target === homepageDraggedSection) {
+                return;
+            }
+            event.preventDefault();
+            var bounds = target.getBoundingClientRect();
+            var insertAfter = event.clientY > bounds.top + bounds.height / 2;
+            homepageSections.insertBefore(homepageDraggedSection, insertAfter ? target.nextElementSibling : target);
+        });
+        homepageSections.addEventListener('drop', function (event) {
+            if (homepageDraggedSection) {
+                event.preventDefault();
+                homepageUpdateTopLevelPositions();
+            }
+        });
+        homepageSections.addEventListener('dragend', function () {
+            if (homepageDraggedSection) {
+                homepageDraggedSection.classList.remove('homepage-section-row--dragging');
+                homepageDraggedSection = null;
+                homepageUpdateTopLevelPositions();
             }
         });
         document.getElementById('addHomepageBlock').addEventListener('click', function () {
