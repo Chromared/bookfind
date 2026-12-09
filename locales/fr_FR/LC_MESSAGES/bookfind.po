@@ -2291,8 +2291,11 @@ msgstr "Supprimer le logo actuel de l’établissement"
 msgid "Homepage sections"
 msgstr "Sections de la page d’accueil"
 
-msgid "Enable sections and choose a position. Other elements shift automatically when positions collide."
-msgstr "Activez les sections et choisissez leur position. Les autres éléments se décalent automatiquement en cas de conflit."
+msgid "Enable sections and choose a position. Drag to reorder them; changing a position shifts the other sections automatically."
+msgstr "Activez les sections et choisissez leur position. Glissez-déposez-les pour les réorganiser ; modifier une position décale automatiquement les autres sections."
+
+msgid "Drag to reorder"
+msgstr "Glisser pour réorganiser"
 
 msgid "Most borrowed books"
 msgstr "Livres les plus empruntés"
