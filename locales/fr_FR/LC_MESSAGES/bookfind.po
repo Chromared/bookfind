@@ -329,7 +329,7 @@ msgstr "Agrandir l’image"
 msgid "Image preview"
 msgstr "Aperçu de l’image"
 
-#: index.php
+#: index.php index.php:177 gestion/logs.php:87 gestion/logs.php:101
 msgid "Close"
 msgstr "Fermer"
 
@@ -420,10 +420,6 @@ msgstr "Se connecter"
 #: index.php:176
 msgid "Signup successful"
 msgstr "Inscription réussie"
-
-#: index.php:177 gestion/logs.php:87 gestion/logs.php:101
-msgid "Close"
-msgstr "Fermer"
 
 #: index.php:182
 msgid ""
@@ -2268,6 +2264,12 @@ msgstr "Choisissez ce que les visiteurs voient sur la page d’accueil du CDI."
 msgid "Preview homepage"
 msgstr "Prévisualiser la page d’accueil"
 
+msgid "Changes shown here have not been saved."
+msgstr "Les modifications affichées ici n’ont pas été enregistrées."
+
+msgid "Return to homepage customization"
+msgstr "Revenir à la personnalisation de la page d’accueil"
+
 msgid "School identity"
 msgstr "Identité de l’établissement"
 
@@ -2345,6 +2347,9 @@ msgstr "Les réglages de la page d’accueil sont invalides."
 
 msgid "Homepage settings could not be loaded. Check the server logs."
 msgstr "Impossible de charger les réglages de la page d’accueil. Vérifiez les journaux du serveur."
+
+msgid "The homepage preview could not be generated."
+msgstr "Impossible de générer l’aperçu de la page d’accueil."
 
 msgid "The school name must be 120 characters or fewer."
 msgstr "Le nom de l’établissement ne doit pas dépasser 120 caractères."

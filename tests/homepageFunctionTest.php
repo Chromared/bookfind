@@ -12,6 +12,34 @@ $assert = static function (bool $condition, string $message): void {
 $homepage = bookfind_homepage_default();
 $assert(count($homepage['sections']) === 4, 'The default homepage must include all built-in sections.');
 $assert($homepage['settings']['school_name'] === '', 'The default homepage must not replace the BookFind heading.');
+$preview = bookfind_homepage_preview($homepage, [
+    'school_name' => '  Example school  ',
+    'sections' => [
+        'stats' => ['enabled' => '1', 'position' => '1'],
+        'popular' => ['enabled' => '1', 'position' => '2'],
+        'steps' => ['enabled' => '1', 'position' => '3'],
+        'cta' => ['enabled' => '1', 'position' => '4'],
+    ],
+    'categories' => [
+        'new_1764090000000_0' => ['title' => 'Events', 'position' => '5', 'enabled' => '1'],
+    ],
+    'blocks' => [
+        'new_1764090000000_1' => [
+            'category' => 'new_1764090000000_0',
+            'title' => 'Opening hours',
+            'body' => 'Open on weekdays',
+            'position' => '1',
+            'enabled' => '1',
+        ],
+    ],
+], []);
+$assert(
+    $preview['settings']['school_name'] === 'Example school'
+        && $preview['categories'][0]['title'] === 'Events'
+        && $preview['categories'][0]['items'][0]['title'] === 'Opening hours'
+        && $homepage['settings']['school_name'] === '',
+    'Homepage previews must apply submitted settings and content without mutating the saved configuration.'
+);
 $assert(
     bookfind_homepage_is_new_block_key('new_1764090000000_0'),
     'Generated custom block keys must be accepted.'

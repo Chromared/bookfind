@@ -204,7 +204,9 @@ uasort($playlistForms, static function ($left, $right) {
                     <h1 class="page-head__title"><?= bookfind_translate('Homepage customization'); ?></h1>
                     <p class="page-head__sub"><?= bookfind_translate('Choose what visitors see on your school library homepage.'); ?></p>
                 </div>
-                <a class="btn btn--secondary" href="<?= url('index.php'); ?>"><?= bookfind_translate('Preview homepage'); ?></a>
+                <button class="btn btn--secondary" type="submit" form="homepageEditor" formaction="<?= url('index.php'); ?>" formmethod="post" formenctype="multipart/form-data" formtarget="_blank" name="previewHomepage" value="1" <?= $homepageError !== null ? 'disabled' : ''; ?>>
+                    <?= bookfind_translate('Preview homepage'); ?>
+                </button>
             </div>
 
             <?php if ($homepageFeedback !== null) { ?>
@@ -220,7 +222,7 @@ uasort($playlistForms, static function ($left, $right) {
                 </div>
             <?php } ?>
 
-            <form action="<?= url('gestion/homepage.php'); ?>" method="post" enctype="multipart/form-data" class="homepage-editor">
+            <form id="homepageEditor" action="<?= url('gestion/homepage.php'); ?>" method="post" enctype="multipart/form-data" class="homepage-editor">
                 <fieldset class="homepage-editor__fieldset" <?= $homepageError !== null ? 'disabled' : ''; ?>>
                     <?= csrf_field(); ?>
                     <section class="card">

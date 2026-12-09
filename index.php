@@ -21,6 +21,15 @@ require_once ROOT_PATH . '/actions/functions/sessionInit.php'; ?>
 <?php require_once ROOT_PATH . '/actions/functions/sessionInit.php';
 require_once ROOT_PATH . '/actions/functions/homepageFunction.php';
 
+$homepagePreview = $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['previewHomepage'])
+    && in_array((string)($_SESSION['grade'] ?? ''), ['1', '2'], true);
+$homepagePreviewError = null;
+if ($homepagePreview) {
+    require_once ROOT_PATH . '/actions/functions/csrfFunction.php';
+    csrf_verify();
+}
+
 // Landing page content falls back to BookFind's default when the database is unavailable.
 $landingStats = ['books' => 0, 'available' => 0, 'loans' => 0, 'readers' => 0, 'popular' => []];
 $homepage = bookfind_homepage_default();
@@ -45,6 +54,17 @@ try {
 } catch (PDOException $exception) {
     error_log('BookFind could not load homepage data: ' . $exception->getMessage());
     $landingStats = ['books' => 0, 'available' => 0, 'loans' => 0, 'readers' => 0, 'popular' => []];
+}
+
+if ($homepagePreview) {
+    try {
+        $homepage = bookfind_homepage_preview($homepage, $_POST, $_FILES, $db instanceof PDO ? $db : null);
+    } catch (InvalidArgumentException $exception) {
+        $homepagePreviewError = $exception->getMessage();
+    } catch (Throwable $exception) {
+        error_log('BookFind could not render homepage preview: ' . $exception->getMessage());
+        $homepagePreviewError = bookfind_translate('The homepage preview could not be generated.');
+    }
 }
 
 function renderHomepageBookCard(array $book): void
@@ -74,7 +94,8 @@ function renderHomepageBookCard(array $book): void
 }
 
 $schoolName = trim((string)($homepage['settings']['school_name'] ?? ''));
-$schoolLogoUrl = bookfind_homepage_image_url($homepage['settings']['school_logo'] ?? null);
+$schoolLogoUrl = $homepage['settings']['school_logo_preview']
+    ?? bookfind_homepage_image_url($homepage['settings']['school_logo'] ?? null);
 $homepageElements = $homepage['sections'];
 foreach ($homepage['categories'] as $category) {
     $visibleItems = array_values(array_filter($category['items'], static function ($item) {
@@ -108,6 +129,16 @@ usort($homepageElements, static function ($left, $right) {
   <?php include ROOT_PATH . '/includes/navbar.php'; ?>
   <main class="page">
     <div class="container">
+      <?php if ($homepagePreview) { ?>
+        <div class="alert alert--warning" role="status">
+          <strong><?= bookfind_translate('Homepage preview'); ?></strong>
+          <?= bookfind_translate('Changes shown here have not been saved.'); ?>
+          <a href="<?= url('gestion/homepage.php'); ?>"><?= bookfind_translate('Return to homepage customization'); ?></a>
+          <?php if ($homepagePreviewError !== null) { ?>
+            <div role="alert"><?= htmlspecialchars($homepagePreviewError, ENT_QUOTES, 'UTF-8'); ?></div>
+          <?php } ?>
+        </div>
+      <?php } ?>
       <section class="hero">
         <div class="hero__content">
           <?php if ($schoolLogoUrl !== null) { ?>
@@ -236,7 +267,7 @@ usort($homepageElements, static function ($left, $right) {
             break;
           case 'custom':
             $customTitle = (string)($section['title'] ?? '');
-            $customImageUrl = bookfind_homepage_image_url($section['image_path'] ?? null);
+            $customImageUrl = $section['preview_image_url'] ?? bookfind_homepage_image_url($section['image_path'] ?? null);
             $customBody = (string)($section['body'] ?? '');
             $customLinkLabel = (string)($section['link_label'] ?? '');
             $customLinkUrl = (string)($section['link_url'] ?? '');
@@ -259,14 +290,15 @@ usort($homepageElements, static function ($left, $right) {
             </section>
             <?php break;
           case 'category': ?>
-            <section class="homepage-category reveal" aria-labelledby="homepage-category-title-<?= (int)$section['id']; ?>">
+            <?php $categoryTitleId = (string)($section['id'] ?? $section['category_key'] ?? 'preview'); ?>
+            <section class="homepage-category reveal" aria-labelledby="homepage-category-title-<?= htmlspecialchars($categoryTitleId, ENT_QUOTES, 'UTF-8'); ?>">
               <header class="homepage-category__head">
-                <h2 id="homepage-category-title-<?= (int)$section['id']; ?>"><?= htmlspecialchars($section['title'], ENT_QUOTES, 'UTF-8'); ?></h2>
+                <h2 id="homepage-category-title-<?= htmlspecialchars($categoryTitleId, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($section['title'], ENT_QUOTES, 'UTF-8'); ?></h2>
               </header>
               <div class="homepage-category__items">
                 <?php foreach ($section['items'] as $item) {
                   if ($item['section_type'] === 'custom') {
-                    $customImageUrl = bookfind_homepage_image_url($item['image_path'] ?? null);
+                    $customImageUrl = $item['preview_image_url'] ?? bookfind_homepage_image_url($item['image_path'] ?? null);
                     $customBody = (string)($item['body'] ?? '');
                     $customLinkLabel = (string)($item['link_label'] ?? '');
                     $customLinkUrl = (string)($item['link_url'] ?? ''); ?>
