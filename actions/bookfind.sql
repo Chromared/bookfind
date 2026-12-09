@@ -137,6 +137,67 @@ CREATE TABLE `users` (
   `theme` int NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `homepage_settings`
+--
+
+CREATE TABLE `homepage_settings` (
+  `id` int UNSIGNED NOT NULL,
+  `school_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `school_logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `homepage_categories`
+--
+
+CREATE TABLE `homepage_categories` (
+  `id` int UNSIGNED NOT NULL,
+  `category_key` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `position` int NOT NULL DEFAULT '0',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `homepage_sections`
+--
+
+CREATE TABLE `homepage_sections` (
+  `id` int UNSIGNED NOT NULL,
+  `section_key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `section_type` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `category_id` int UNSIGNED DEFAULT NULL,
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `body` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `image_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `link_label` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `link_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `position` int NOT NULL DEFAULT '0',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `homepage_playlist_books`
+--
+
+CREATE TABLE `homepage_playlist_books` (
+  `section_id` int UNSIGNED NOT NULL,
+  `book_id` int NOT NULL,
+  `position` int NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Indexes for dumped tables
 --
@@ -186,6 +247,37 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `username` (`username`);
 
 --
+-- Indexes for table `homepage_settings`
+--
+ALTER TABLE `homepage_settings`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `homepage_categories`
+--
+ALTER TABLE `homepage_categories`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `homepage_categories_key` (`category_key`),
+  ADD KEY `homepage_categories_order` (`position`, `id`);
+
+--
+-- Indexes for table `homepage_sections`
+--
+ALTER TABLE `homepage_sections`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `homepage_sections_key` (`section_key`),
+  ADD KEY `homepage_sections_order` (`position`, `id`),
+  ADD KEY `homepage_sections_category_order` (`category_id`, `position`, `id`);
+
+--
+-- Indexes for table `homepage_playlist_books`
+--
+ALTER TABLE `homepage_playlist_books`
+  ADD PRIMARY KEY (`section_id`, `book_id`),
+  ADD KEY `homepage_playlist_books_order` (`position`, `section_id`, `book_id`),
+  ADD KEY `homepage_playlist_books_book` (`book_id`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -231,59 +323,43 @@ ALTER TABLE `logs`
 ALTER TABLE `users`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
--- --------------------------------------------------------
+--
+-- AUTO_INCREMENT for table `homepage_settings`
+--
+ALTER TABLE `homepage_settings`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
--- Homepage identity and configurable sections
+--
+-- AUTO_INCREMENT for table `homepage_categories`
+--
+ALTER TABLE `homepage_categories`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
-CREATE TABLE `homepage_settings` (
-  `id` tinyint unsigned NOT NULL,
-  `school_name` varchar(120) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
-  `school_logo` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+--
+-- AUTO_INCREMENT for table `homepage_sections`
+--
+ALTER TABLE `homepage_sections`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
-CREATE TABLE `homepage_categories` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `category_key` varchar(40) COLLATE utf8mb4_general_ci NOT NULL,
-  `title` varchar(120) COLLATE utf8mb4_general_ci NOT NULL,
-  `enabled` tinyint(1) NOT NULL DEFAULT '1',
-  `position` int NOT NULL DEFAULT '0',
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `homepage_categories_key` (`category_key`),
-  KEY `homepage_categories_order` (`position`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+--
+-- Constraints for dumped tables
+--
 
-CREATE TABLE `homepage_sections` (
-  `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `section_key` varchar(80) COLLATE utf8mb4_general_ci NOT NULL,
-  `section_type` varchar(24) COLLATE utf8mb4_general_ci NOT NULL,
-  `category_id` int unsigned DEFAULT NULL,
-  `title` varchar(160) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
-  `body` text COLLATE utf8mb4_general_ci NOT NULL,
-  `image_path` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  `link_label` varchar(100) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
-  `link_url` varchar(2048) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
-  `enabled` tinyint(1) NOT NULL DEFAULT '1',
-  `position` int NOT NULL DEFAULT '0',
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `homepage_sections_key` (`section_key`),
-  KEY `homepage_sections_order` (`position`,`id`),
-  KEY `homepage_sections_category_order` (`category_id`,`position`,`id`),
-  CONSTRAINT `homepage_sections_category` FOREIGN KEY (`category_id`) REFERENCES `homepage_categories` (`id`) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+--
+-- Constraints for table `homepage_sections`
+--
+ALTER TABLE `homepage_sections`
+  ADD CONSTRAINT `homepage_sections_category`
+    FOREIGN KEY (`category_id`) REFERENCES `homepage_categories` (`id`) ON DELETE RESTRICT;
 
-CREATE TABLE `homepage_playlist_books` (
-  `section_id` int unsigned NOT NULL,
-  `book_id` int NOT NULL,
-  `position` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`section_id`,`book_id`),
-  KEY `homepage_playlist_books_order` (`section_id`,`position`,`book_id`),
-  CONSTRAINT `homepage_playlist_books_section` FOREIGN KEY (`section_id`) REFERENCES `homepage_sections` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `homepage_playlist_books_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+--
+-- Constraints for table `homepage_playlist_books`
+--
+ALTER TABLE `homepage_playlist_books`
+  ADD CONSTRAINT `homepage_playlist_books_section`
+    FOREIGN KEY (`section_id`) REFERENCES `homepage_sections` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `homepage_playlist_books_book`
+    FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE;
 
 COMMIT;
 
