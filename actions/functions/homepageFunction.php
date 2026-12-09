@@ -400,6 +400,301 @@ function bookfind_homepage_section_form_state(array $sections, array $inputs): a
     return $sections;
 }
 
+function bookfind_homepage_preview(array $homepage, array $post, array $files, ?PDO $db = null): array
+{
+    if (!is_string($post['school_name'] ?? null)) {
+        throw new InvalidArgumentException(bookfind_translate('The homepage settings are invalid.'));
+    }
+
+    $normalizePosition = static function ($value, int $fallback): int {
+        $position = filter_var($value, FILTER_VALIDATE_INT);
+        return $position !== false && $position >= 1 && $position <= 999 ? $position : $fallback;
+    };
+    $sectionOldPositions = [];
+    foreach ($homepage['sections'] as $section) {
+        $sectionOldPositions[$section['section_key']] = (int)$section['position'];
+    }
+    $homepage['settings']['school_name'] = trim($post['school_name']);
+    $schoolLogoPreview = bookfind_homepage_preview_image($files['school_logo'] ?? []);
+    if ($schoolLogoPreview !== null) {
+        $homepage['settings']['school_logo_preview'] = $schoolLogoPreview;
+    } elseif (!empty($post['clear_school_logo'])) {
+        $homepage['settings']['school_logo'] = null;
+        unset($homepage['settings']['school_logo_preview']);
+    }
+
+    $sectionInputs = is_array($post['sections'] ?? null) ? $post['sections'] : [];
+    $homepage['sections'] = bookfind_homepage_section_form_state($homepage['sections'], $sectionInputs);
+    foreach ($homepage['sections'] as &$section) {
+        $oldPosition = $sectionOldPositions[$section['section_key']] ?? (int)$section['position'];
+        $section['position'] = $normalizePosition($section['position'], $oldPosition);
+    }
+    unset($section);
+
+    $categories = [];
+    foreach ($homepage['categories'] as $category) {
+        $key = (string)$category['id'];
+        $category['key'] = $key;
+        $category['_old_position'] = (int)$category['position'];
+        $category['items'] = [];
+        $categories[$key] = $category;
+    }
+
+    $categoryInputs = $post['categories'] ?? [];
+    if (!is_array($categoryInputs) || count($categoryInputs) > 50) {
+        throw new InvalidArgumentException(bookfind_translate('The homepage category settings are invalid.'));
+    }
+    foreach ($categoryInputs as $rawKey => $input) {
+        $key = (string)$rawKey;
+        if (!is_array($input)) {
+            continue;
+        }
+        if (!isset($categories[$key]) && !bookfind_homepage_is_new_block_key($key)) {
+            continue;
+        }
+        if (!empty($input['delete'])) {
+            unset($categories[$key]);
+            continue;
+        }
+
+        $current = $categories[$key] ?? [
+            'id' => null,
+            'category_key' => $key,
+            'items' => [],
+            'enabled' => 1,
+            'position' => 1,
+            '_old_position' => 1,
+        ];
+        $title = is_string($input['title'] ?? null) ? trim($input['title']) : '';
+        if ($current['id'] === null && $title === '') {
+            continue;
+        }
+        $current['_old_position'] = (int)($current['_old_position'] ?? $current['position'] ?? 1);
+        $current['key'] = $key;
+        $current['title'] = $title;
+        $current['enabled'] = isset($input['enabled']) ? 1 : 0;
+        $current['position'] = $normalizePosition($input['position'] ?? null, $current['_old_position']);
+        $current['items'] = [];
+        $categories[$key] = $current;
+    }
+
+    $existingItems = ['custom' => [], 'playlist' => []];
+    foreach ($homepage['categories'] as $category) {
+        foreach ($category['items'] as $item) {
+            $existingItems[$item['section_type']][(string)$item['id']] = $item;
+        }
+    }
+
+    $itemInputs = [
+        'custom' => $post['blocks'] ?? [],
+        'playlist' => $post['playlists'] ?? [],
+    ];
+    if (!is_array($itemInputs['custom']) || count($itemInputs['custom']) > 24
+        || !is_array($itemInputs['playlist']) || count($itemInputs['playlist']) > 80) {
+        throw new InvalidArgumentException(bookfind_translate('The homepage content is invalid.'));
+    }
+
+    $items = [];
+    foreach ($itemInputs as $type => $inputs) {
+        foreach ($inputs as $rawKey => $input) {
+            $key = (string)$rawKey;
+            if (!is_array($input)) {
+                continue;
+            }
+            $isExisting = isset($existingItems[$type][$key]);
+            if (!$isExisting && !bookfind_homepage_is_new_block_key($key)) {
+                continue;
+            }
+            if (!empty($input['delete'])) {
+                continue;
+            }
+
+            $current = $isExisting ? $existingItems[$type][$key] : [
+                'id' => null,
+                'section_type' => $type,
+                'category_id' => null,
+                'category' => '',
+                'position' => 1,
+                'enabled' => 1,
+                'image_path' => null,
+                'books' => [],
+                'link_label' => '',
+                'link_url' => '',
+            ];
+            $categoryKey = is_string($input['category'] ?? null)
+                ? $input['category']
+                : (string)($current['category_id'] ?? '');
+            $current['key'] = $key;
+            $current['category'] = $categoryKey;
+            $current['title'] = is_string($input['title'] ?? null) ? $input['title'] : (string)($current['title'] ?? '');
+            $current['body'] = is_string($input['body'] ?? null) ? $input['body'] : (string)($current['body'] ?? '');
+            $current['_old_position'] = (int)($current['_old_position'] ?? $current['position'] ?? 1);
+            $current['position'] = $normalizePosition($input['position'] ?? null, $current['_old_position']);
+            $current['enabled'] = isset($input['enabled']) ? 1 : 0;
+
+            if ($type === 'custom') {
+                $current['link_label'] = is_string($input['link_label'] ?? null)
+                    ? $input['link_label']
+                    : (string)($current['link_label'] ?? '');
+                $current['link_url'] = bookfind_homepage_validate_link(
+                    is_string($input['link_url'] ?? null) ? $input['link_url'] : (string)($current['link_url'] ?? '')
+                );
+                $imagePreview = bookfind_homepage_preview_image(bookfind_homepage_block_upload($files, $key) ?? []);
+                if ($imagePreview !== null) {
+                    $current['preview_image_url'] = $imagePreview;
+                } elseif (!empty($input['clear_image'])) {
+                    $current['image_path'] = null;
+                    unset($current['preview_image_url']);
+                }
+            } else {
+                $bookIds = is_array($input['book_ids'] ?? null) ? $input['book_ids'] : [];
+                $current['books'] = bookfind_homepage_preview_books($db, $bookIds);
+            }
+
+            $hasCustomContent = $type === 'custom'
+                && ($current['link_label'] !== '' || $current['link_url'] !== '' || isset($current['preview_image_url']));
+            $hasPlaylistContent = $type === 'playlist' && $current['books'] !== [];
+            $isBlankNew = !$isExisting
+                && trim($current['title']) === ''
+                && trim($current['body']) === ''
+                && !$hasCustomContent
+                && !$hasPlaylistContent;
+            if ($isBlankNew || !isset($categories[$categoryKey])) {
+                continue;
+            }
+            if ($current['title'] === '' && $isExisting) {
+                $current['title'] = (string)($existingItems[$type][$key]['title'] ?? '');
+            }
+            $items[] = $current;
+        }
+    }
+
+    foreach ($existingItems as $typeItems) {
+        foreach ($typeItems as $key => $item) {
+            $wasSubmitted = isset($itemInputs[$item['section_type']][$key]);
+            if ($wasSubmitted || !isset($categories[(string)($item['category_id'] ?? '')])) {
+                continue;
+            }
+            $item['key'] = $key;
+            $item['category'] = (string)$item['category_id'];
+            $items[] = $item;
+        }
+    }
+
+    $topLevel = [];
+    foreach ($homepage['sections'] as $index => $section) {
+        $topLevel[] = [
+            'key' => 'section:' . $section['section_key'],
+            'kind' => 'section',
+            'index' => $index,
+            'old_position' => $sectionOldPositions[$section['section_key']] ?? (int)$section['position'],
+            'requested_position' => $section['position'],
+        ];
+    }
+    foreach ($categories as $key => $category) {
+        $topLevel[] = [
+            'key' => 'category:' . $key,
+            'kind' => 'category',
+            'category_key' => $key,
+            'old_position' => (int)($category['_old_position'] ?? $category['position'] ?? 1),
+            'requested_position' => $category['position'],
+        ];
+    }
+    foreach (bookfind_homepage_resequence_positions($topLevel) as $entry) {
+        if ($entry['kind'] === 'section') {
+            $homepage['sections'][$entry['index']]['position'] = $entry['position'];
+        } else {
+            $categories[$entry['category_key']]['position'] = $entry['position'];
+        }
+    }
+
+    $itemsByCategory = [];
+    foreach ($items as $index => $item) {
+        $itemsByCategory[$item['category']][] = [
+            'key' => (string)$item['section_type'] . ':' . (string)($item['id'] ?? $item['key']),
+            'item_index' => $index,
+            'old_position' => (int)($item['_old_position'] ?? $item['position'] ?? 1),
+            'requested_position' => $item['position'] ?? 1,
+        ];
+    }
+    foreach ($itemsByCategory as $categoryKey => $group) {
+        foreach (bookfind_homepage_resequence_positions($group) as $entry) {
+            $items[$entry['item_index']]['position'] = $entry['position'];
+            $categories[$categoryKey]['items'][] = $items[$entry['item_index']];
+        }
+    }
+
+    $homepage['categories'] = array_values($categories);
+    return $homepage;
+}
+
+function bookfind_homepage_preview_image(array $file): ?string
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)
+        || !is_uploaded_file($file['tmp_name'])) {
+        throw new InvalidArgumentException(bookfind_translate('The image could not be uploaded.'));
+    }
+
+    $imageInfo = @getimagesize($file['tmp_name']);
+    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $fileInfo->file($file['tmp_name']);
+    if (!is_array($imageInfo)
+        || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
+        || ($imageInfo['mime'] ?? '') !== $mime) {
+        throw new InvalidArgumentException(bookfind_translate('Use a JPEG, PNG, or WebP image.'));
+    }
+    if (!bookfind_homepage_image_dimensions_are_allowed((int)$imageInfo[0], (int)$imageInfo[1])) {
+        throw new InvalidArgumentException(bookfind_translate('The image dimensions are too large.'));
+    }
+
+    $contents = file_get_contents($file['tmp_name']);
+    if ($contents === false || $contents === '') {
+        throw new InvalidArgumentException(bookfind_translate('The image could not be uploaded.'));
+    }
+
+    return 'data:' . $mime . ';base64,' . base64_encode($contents);
+}
+
+function bookfind_homepage_preview_books(?PDO $db, array $bookIds): array
+{
+    if (!$db instanceof PDO || $bookIds === []) {
+        return [];
+    }
+
+    $ids = [];
+    foreach ($bookIds as $bookId) {
+        if (is_scalar($bookId) && ctype_digit((string)$bookId) && (int)$bookId > 0) {
+            $ids[] = (int)$bookId;
+        }
+    }
+    $ids = array_values(array_unique($ids));
+    if ($ids === []) {
+        return [];
+    }
+
+    $statement = $db->prepare(
+        'SELECT id, title, author, type, genre, series, volume, status
+         FROM books WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+    );
+    $statement->execute($ids);
+    $booksById = [];
+    foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $book) {
+        $book['id'] = (int)$book['id'];
+        $booksById[(string)$book['id']] = $book;
+    }
+
+    $books = [];
+    foreach ($ids as $id) {
+        if (isset($booksById[(string)$id])) {
+            $books[] = $booksById[(string)$id];
+        }
+    }
+    return $books;
+}
+
 function bookfind_homepage_image_dimensions_are_allowed(int $width, int $height): bool
 {
     $maximumDimension = 12000;
