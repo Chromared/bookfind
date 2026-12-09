@@ -89,18 +89,6 @@ if (isset($_POST['databaseValidate'])) {
     }
 
     if ($testOk) {
-        require_once ROOT_PATH . '/actions/functions/homepageFunction.php';
-        try {
-            bookfind_homepage_ensure_schema($testBdd);
-        } catch (Throwable $exception) {
-            error_log('BookFind could not migrate homepage configuration tables: ' . $exception->getMessage());
-            $db_update_msg = bookfind_translate('Unable to prepare the homepage settings tables. Check the database privileges.');
-            $db_update_type = 'danger';
-            $testOk = false;
-        }
-    }
-
-    if ($testOk) {
         $fileContent = file_get_contents($filePath);
 
         // Use preg_replace_callback + var_export to write properly escaped PHP values

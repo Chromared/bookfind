@@ -54,96 +54,8 @@ function bookfind_homepage_default(): array
     ];
 }
 
-function bookfind_homepage_schema_exists(PDO $db): bool
-{
-    $statement = $db->query(
-        "SELECT COUNT(*) FROM information_schema.tables
-         WHERE table_schema = DATABASE()
-           AND table_name IN (
-               'homepage_settings',
-               'homepage_sections',
-               'homepage_categories',
-               'homepage_playlist_books'
-           )"
-    );
-
-    if ((int)$statement->fetchColumn() !== 4) {
-        return false;
-    }
-
-    $column = $db->query(
-        "SELECT COUNT(*) FROM information_schema.columns
-         WHERE table_schema = DATABASE()
-           AND table_name = 'homepage_sections'
-           AND column_name = 'category_id'"
-    );
-
-    return (int)$column->fetchColumn() === 1;
-}
-
 function bookfind_homepage_ensure_schema(PDO $db): void
 {
-    $db->exec(
-        "CREATE TABLE IF NOT EXISTS homepage_settings (
-            id TINYINT UNSIGNED NOT NULL,
-            school_name VARCHAR(120) NOT NULL DEFAULT '',
-            school_logo VARCHAR(255) DEFAULT NULL,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
-    );
-    $db->exec(
-        "CREATE TABLE IF NOT EXISTS homepage_categories (
-            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            category_key VARCHAR(40) NOT NULL,
-            title VARCHAR(120) NOT NULL,
-            enabled TINYINT(1) NOT NULL DEFAULT 1,
-            position INT NOT NULL DEFAULT 0,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY homepage_categories_key (category_key),
-            KEY homepage_categories_order (position, id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
-    );
-    $db->exec(
-        "CREATE TABLE IF NOT EXISTS homepage_sections (
-            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            section_key VARCHAR(80) NOT NULL,
-            section_type VARCHAR(24) NOT NULL,
-            category_id INT UNSIGNED DEFAULT NULL,
-            title VARCHAR(160) NOT NULL DEFAULT '',
-            body TEXT NOT NULL,
-            image_path VARCHAR(255) DEFAULT NULL,
-            link_label VARCHAR(100) NOT NULL DEFAULT '',
-            link_url VARCHAR(2048) NOT NULL DEFAULT '',
-            enabled TINYINT(1) NOT NULL DEFAULT 1,
-            position INT NOT NULL DEFAULT 0,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY homepage_sections_key (section_key),
-            KEY homepage_sections_order (position, id),
-            KEY homepage_sections_category_order (category_id, position, id),
-            CONSTRAINT homepage_sections_category
-                FOREIGN KEY (category_id) REFERENCES homepage_categories (id)
-                ON DELETE RESTRICT
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
-    );
-    $db->exec(
-        "CREATE TABLE IF NOT EXISTS homepage_playlist_books (
-            section_id INT UNSIGNED NOT NULL,
-            book_id INT NOT NULL,
-            position INT NOT NULL DEFAULT 0,
-            PRIMARY KEY (section_id, book_id),
-            KEY homepage_playlist_books_order (section_id, position, book_id),
-            CONSTRAINT homepage_playlist_books_section
-                FOREIGN KEY (section_id) REFERENCES homepage_sections (id)
-                ON DELETE CASCADE,
-            CONSTRAINT homepage_playlist_books_book
-                FOREIGN KEY (book_id) REFERENCES books (id)
-                ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
-    );
-
     $column = $db->prepare(
         "SELECT COUNT(*) FROM information_schema.columns
          WHERE table_schema = DATABASE()
@@ -244,10 +156,6 @@ function bookfind_homepage_load(PDO $db): array
     $homepage = bookfind_homepage_default();
 
     try {
-        if (!bookfind_homepage_schema_exists($db)) {
-            return $homepage;
-        }
-
         $settings = $db->query(
             'SELECT school_name, school_logo FROM homepage_settings WHERE id = 1'
         )->fetch(PDO::FETCH_ASSOC);
@@ -344,6 +252,7 @@ function bookfind_homepage_load(PDO $db): array
         unset($category);
     } catch (PDOException $exception) {
         error_log('BookFind could not load homepage configuration: ' . $exception->getMessage());
+        throw $exception;
     }
 
     return $homepage;
