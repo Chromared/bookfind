@@ -2291,8 +2291,8 @@ msgstr "Supprimer le logo actuel de l’établissement"
 msgid "Homepage sections"
 msgstr "Sections de la page d’accueil"
 
-msgid "Enable sections and choose a position. Drag to reorder them; changing a position shifts the other sections automatically."
-msgstr "Activez les sections et choisissez leur position. Glissez-déposez-les pour les réorganiser ; modifier une position décale automatiquement les autres sections."
+msgid "Enable sections and choose a position."
+msgstr "Activez les sections et choisissez leur position."
 
 msgid "Drag to reorder"
 msgstr "Glisser pour réorganiser"
@@ -2309,8 +2309,8 @@ msgstr "Position"
 msgid "Custom information blocks"
 msgstr "Blocs d’information personnalisés"
 
-msgid "Create announcements, event posters, or other information. Text is displayed as plain text; HTML is not accepted."
-msgstr "Créez des annonces, affichez des événements ou partagez des informations. Le texte est affiché tel quel ; le HTML n’est pas accepté."
+msgid "Create announcements, event posters, or other information."
+msgstr "Créez des annonces, affichez des événements ou partagez des informations."
 
 msgid "Information block"
 msgstr "Bloc d’information"
