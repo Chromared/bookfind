@@ -285,7 +285,7 @@ usort($homepageSectionForms, static function ($left, $right) {
                     <section class="card">
                         <div class="card__header"><?= bookfind_translate('Homepage sections'); ?></div>
                         <div class="card__body">
-                            <p class="text-subtle"><?= bookfind_translate('Enable sections and choose a position. Drag to reorder them; changing a position shifts the other sections automatically.'); ?></p>
+                            <p class="text-subtle"><?= bookfind_translate('Enable sections and choose a position.'); ?></p>
                             <div class="homepage-section-list" id="homepageSections">
                                 <?php foreach ($homepageSectionForms as $item) {
                                     $key = $item['key'];
@@ -344,7 +344,7 @@ usort($homepageSectionForms, static function ($left, $right) {
                     <section class="card">
                         <div class="card__header"><?= bookfind_translate('Custom information blocks'); ?></div>
                         <div class="card__body">
-                            <p class="text-subtle"><?= bookfind_translate('Create announcements, event posters, or other information. Text is displayed as plain text; HTML is not accepted.'); ?></p>
+                            <p class="text-subtle"><?= bookfind_translate('Create announcements, event posters, or other information.'); ?></p>
                             <div class="homepage-block-list" id="homepageBlocks">
                                 <?php foreach ($blockForms as $key => $block) {
                                     $isExisting = $block['id'] !== null;
